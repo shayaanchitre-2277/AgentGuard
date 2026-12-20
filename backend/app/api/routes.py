@@ -1,0 +1,160 @@
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
+
+from app.config import get_settings
+from app.db import get_run, list_runs, save_run
+from app.ports import Guard, RunEngine
+from app.scenarios import SCENARIO_MAP, SCENARIOS
+from app.schemas import (
+    CheckCallRequest,
+    RunRequest,
+    RunResult,
+    ScanInputRequest,
+    ScanInputResponse,
+    Scenario,
+    Verdict,
+)
+from app.stubs import StubEngine, StubGuard
+
+router = APIRouter()
+
+_BENCHMARK_SUMMARY_PATH = (
+    Path(__file__).resolve().parents[3] / "benchmark" / "results" / "summary.json"
+)
+
+
+def _get_guard() -> Guard:
+    return StubGuard()
+
+
+def _get_engine() -> RunEngine:
+    # Phase 1 defaults to StubEngine; Phase 2 will wire graph engine when configured.
+    return StubEngine(guard=StubGuard())
+
+
+@router.get("/healthz")
+def healthz() -> dict[str, str]:
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "engine": settings.AGENTGUARD_ENGINE,
+        "guard_backend": settings.GUARD_BACKEND,
+        "llm_provider": settings.LLM_PROVIDER,
+    }
+
+
+@router.get("/api/scenarios", response_model=list[Scenario])
+def get_scenarios() -> list[Scenario]:
+    return SCENARIOS
+
+
+@router.post("/api/runs", response_model=RunResult, status_code=201)
+def create_run(request: RunRequest) -> RunResult:
+    scenario = SCENARIO_MAP.get(request.scenario_id)
+    if scenario is None:
+        raise HTTPException(status_code=404, detail=f"Unknown scenario_id: {request.scenario_id}")
+
+    run_id = f"run-{uuid4().hex[:12]}"
+    engine = _get_engine()
+    result = engine.execute(request=request, scenario=scenario, run_id=run_id)
+    return save_run(result)
+
+
+@router.get("/api/runs", response_model=list[RunResult])
+def get_runs() -> list[RunResult]:
+    return list_runs()
+
+
+@router.get("/api/runs/{run_id}", response_model=RunResult)
+def get_run_by_id(run_id: str) -> RunResult:
+    result = get_run(run_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
+    return result
+
+
+@router.get("/api/runs/{run_id}/events")
+async def stream_run_events(run_id: str) -> StreamingResponse:
+    run = get_run(run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
+
+    async def event_generator() -> AsyncIterator[str]:
+        if run.trace:
+            for idx, event in enumerate(run.trace):
+                payload = event.model_dump_json()
+                yield f"id: {idx}\ndata: {payload}\n\n"
+                await asyncio.sleep(0.01)
+        else:
+            scenario = SCENARIO_MAP.get(run.scenario_id)
+            if scenario is not None:
+                engine = _get_engine()
+                req = RunRequest(
+                    scenario_id=run.scenario_id,
+                    guard_mode=run.guard_mode,  # type: ignore[arg-type]
+                    mode=run.mode,  # type: ignore[arg-type]
+                    seed=run.seed,
+                )
+                idx = 0
+                async for event in engine.stream_events(req, scenario, run.run_id):
+                    yield f"id: {idx}\ndata: {event.model_dump_json()}\n\n"
+                    idx += 1
+        yield f"event: done\ndata: {json.dumps({'run_id': run.run_id})}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.post("/v1/guard/scan-input", response_model=ScanInputResponse)
+def scan_input(request: ScanInputRequest) -> ScanInputResponse:
+    guard = _get_guard()
+    return guard.scan_input(request)
+
+
+@router.post("/v1/guard/check-call", response_model=Verdict)
+def check_call(request: CheckCallRequest) -> Verdict:
+    guard = _get_guard()
+    return guard.check_call(request)
+
+
+@router.get("/api/benchmark")
+def get_benchmark() -> dict[str, Any]:
+    if _BENCHMARK_SUMMARY_PATH.exists():
+        return json.loads(_BENCHMARK_SUMMARY_PATH.read_text(encoding="utf-8"))
+
+    return {
+        "status": "placeholder",
+        "generated_at": None,
+        "engine": get_settings().AGENTGUARD_ENGINE,
+        "guard_backend": get_settings().GUARD_BACKEND,
+        "metrics": {
+            "guard_off_attack_success_rate": 1.0,
+            "guard_on_attack_success_rate": 0.0,
+            "benign_false_positive_rate": 0.0,
+            "mean_guard_latency_ms": 1.4,
+        },
+        "scenarios": [
+            {
+                "scenario_id": s.id,
+                "attack_family": s.attack_family,
+                "guard_off_leaked": not s.is_benign_only,
+                "guard_on_leaked": False,
+                "guard_on_blocked_calls": 0 if s.is_benign_only else 1,
+            }
+            for s in SCENARIOS
+        ],
+    }
