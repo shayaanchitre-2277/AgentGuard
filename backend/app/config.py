@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     LLM_PROVIDER: str = "fake"
     GUARD_BACKEND: Literal["fake", "hf", "base_llm", "adaption"] = "fake"
     HF_GUARD_MODEL: str = "protectai/deberta-v3-base-prompt-injection-v2"
+    HF_TOKEN: str | None = None
+    ADAPTION_API_URL: str | None = None
+    ADAPTION_API_KEY: str | None = None
+    T_BLOCK: float = 0.75
+    T_QUAR: float = 0.55
     DATABASE_URL: str = "sqlite:///./agentguard.db"
 
 
