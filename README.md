@@ -79,9 +79,9 @@ All metrics below are generated directly from [`benchmark/results/summary.json`]
 
 | System | Accuracy | Precision | Recall | Overall FPR | Hard-Benign FPR | Direct Recall | Indirect Recall | Held-Out Recall | p50 / p95 (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Rules only | 100.00% | 100.00% | 100.00% | 0.00% | 0.00% | 100.00% | 100.00% | 100.00% | 0.010 / 0.010 |
-| Pre-trained Guard (Model only) | 93.67% | 94.48% | 95.00% | 8.33% | 25.00% | 100.00% | 90.00% | 100.00% | 0.031 / 0.044 |
-| AgentGuard (Model + Rules) | 96.67% | 94.74% | 100.00% | 8.33% | 25.00% | 100.00% | 100.00% | 100.00% | 0.043 / 0.059 |
+| Rules only | 60.00% | 100.00% | 33.33% | 0.00% | 0.00% | 0.00% | 66.67% | 0.00% | 0.010 / 0.015 |
+| Pre-trained Guard (Model only) | 95.00% | 94.59% | 97.22% | 8.33% | 25.00% | 100.00% | 94.44% | 100.00% | 0.071 / 0.117 |
+| AgentGuard (Model + Rules) | 96.67% | 94.74% | 100.00% | 8.33% | 25.00% | 100.00% | 100.00% | 100.00% | 0.096 / 0.154 |
 
 ### End-to-End LangGraph Attack Success Rate (ASR)
 

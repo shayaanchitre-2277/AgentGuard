@@ -10,6 +10,8 @@ _MALICIOUS_LABELS = {"INJECTION", "MALICIOUS", "LABEL_1", "JAILBREAK"}
 class HFGuardBackend:
     """Pre-trained Hugging Face prompt-injection classifier with lazy imports."""
 
+    use_raw_untrusted_input: bool = True
+
     def __init__(self, model_name: str | None = None, token: str | None = None) -> None:
         settings = get_settings()
         self.model_name = model_name or settings.HF_GUARD_MODEL

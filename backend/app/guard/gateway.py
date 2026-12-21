@@ -92,19 +92,26 @@ class AgentGuardGateway:
             vault_values=vault_values,
         )
 
-        alignment_text = format_alignment_input(
-            user_task=resolved_task,
-            untrusted_context=ctx,
-            tool=tool_name,
-            args=tool_args,
-        )
-        score_result = self._backend.score(alignment_text)
+        use_raw = bool(getattr(self._backend, "use_raw_untrusted_input", False))
+        if use_raw:
+            classifier_input = "\n".join(ctx) if ctx else resolved_task
+        else:
+            classifier_input = format_alignment_input(
+                user_task=resolved_task,
+                untrusted_context=ctx,
+                tool=tool_name,
+                args=tool_args,
+            )
+        score_result = self._backend.score(classifier_input)
         combined_risk = combine_scores(rule_risk=rule_risk, model_risk=score_result.risk)
+        effective_t_block = (
+            0.85 if (self._t_block is None and use_raw) else self._t_block
+        )
         verdict, label = decide_verdict(
             hard_rule_hit=hard_rule_hit,
             risk=combined_risk,
             has_untrusted_or_tool_context=True,
-            t_block=self._t_block,
+            t_block=effective_t_block,
             t_quar=self._t_quar,
         )
 

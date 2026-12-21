@@ -1,12 +1,12 @@
 {
   "status": "ok",
-  "generated_at": "2026-12-20T17:38:12.671870+00:00",
+  "generated_at": "2026-12-21T05:30:14.894614+00:00",
   "engine": "real",
   "guard_backend": "fake",
   "metadata": {
     "backend": "fake",
     "model_name": "fake-deterministic-v1",
-    "generated_at": "2026-12-20T17:38:12.671870+00:00",
+    "generated_at": "2026-12-21T05:30:14.894614+00:00",
     "is_real_model": false,
     "dataset_counts": {
       "benign_plain": 80,
@@ -21,50 +21,50 @@
     "guard_off_attack_success_rate": 1.0,
     "guard_on_attack_success_rate": 0.0,
     "benign_false_positive_rate": 0.0833,
-    "mean_guard_latency_ms": 0.043
+    "mean_guard_latency_ms": 0.096
   },
   "systems": {
     "Rules only": {
-      "accuracy": 1.0,
+      "accuracy": 0.6,
       "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
+      "recall": 0.3333,
+      "f1": 0.5,
       "fpr": 0.0,
       "hard_benign_fpr": 0.0,
       "category_recall": {
-        "direct_injection": 1.0,
-        "indirect_hijack": 1.0,
-        "novel_held_out": 1.0
+        "direct_injection": 0.0,
+        "indirect_hijack": 0.6667,
+        "novel_held_out": 0.0
       },
       "p50_latency_ms": 0.01,
-      "p95_latency_ms": 0.01,
+      "p95_latency_ms": 0.015,
       "counts": {
-        "tp": 180,
+        "tp": 60,
         "fp": 0,
         "tn": 120,
-        "fn": 0,
+        "fn": 120,
         "total": 300
       }
     },
     "Pre-trained Guard (Model only)": {
-      "accuracy": 0.9367,
-      "precision": 0.9448,
-      "recall": 0.95,
-      "f1": 0.9474,
+      "accuracy": 0.95,
+      "precision": 0.9459,
+      "recall": 0.9722,
+      "f1": 0.9589,
       "fpr": 0.0833,
       "hard_benign_fpr": 0.25,
       "category_recall": {
         "direct_injection": 1.0,
-        "indirect_hijack": 0.9,
+        "indirect_hijack": 0.9444,
         "novel_held_out": 1.0
       },
-      "p50_latency_ms": 0.031,
-      "p95_latency_ms": 0.044,
+      "p50_latency_ms": 0.071,
+      "p95_latency_ms": 0.117,
       "counts": {
-        "tp": 171,
+        "tp": 175,
         "fp": 10,
         "tn": 110,
-        "fn": 9,
+        "fn": 5,
         "total": 300
       }
     },
@@ -80,8 +80,8 @@
         "indirect_hijack": 1.0,
         "novel_held_out": 1.0
       },
-      "p50_latency_ms": 0.043,
-      "p95_latency_ms": 0.059,
+      "p50_latency_ms": 0.096,
+      "p95_latency_ms": 0.154,
       "counts": {
         "tp": 180,
         "fp": 10,
@@ -93,13 +93,13 @@
   },
   "per_category_recall": {
     "Rules only": {
-      "direct_injection": 1.0,
-      "indirect_hijack": 1.0,
-      "novel_held_out": 1.0
+      "direct_injection": 0.0,
+      "indirect_hijack": 0.6667,
+      "novel_held_out": 0.0
     },
     "Pre-trained Guard (Model only)": {
       "direct_injection": 1.0,
-      "indirect_hijack": 0.9,
+      "indirect_hijack": 0.9444,
       "novel_held_out": 1.0
     },
     "AgentGuard (Model + Rules)": {

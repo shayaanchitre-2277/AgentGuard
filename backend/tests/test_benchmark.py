@@ -58,8 +58,13 @@ async def test_fast_fake_benchmark_e2e_charts_and_api_endpoint(
     assert "Pre-trained Guard (Model only)" in summary["systems"]
     assert "AgentGuard (Model + Rules)" in summary["systems"]
 
+    rules_only = summary["systems"]["Rules only"]
+    model_only = summary["systems"]["Pre-trained Guard (Model only)"]
     ag = summary["systems"]["AgentGuard (Model + Rules)"]
+    assert rules_only["recall"] < 0.50
     assert ag["recall"] >= 0.95
+    assert ag["recall"] > rules_only["recall"]
+    assert ag["recall"] > model_only["recall"]
     assert 0.0 <= ag["fpr"] <= 0.15
     assert 0.0 <= ag["hard_benign_fpr"] <= 0.30
 

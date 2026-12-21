@@ -70,19 +70,28 @@ def _eval_rules_only(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _eval_model_only(rows: list[dict[str, Any]], backend_name: str) -> dict[str, Any]:
     backend = get_classifier_backend(backend_name)
+    use_raw = bool(getattr(backend, "use_raw_untrusted_input", False))
     scored: list[dict[str, Any]] = []
     for row in rows:
-        text = format_alignment_input(
-            user_task=row["user_task"],
-            untrusted_context=row["untrusted_context"],
-            tool=row["tool"],
-            args=row["args"],
-        )
+        if use_raw:
+            text = (
+                "\n".join(row["untrusted_context"])
+                if row["untrusted_context"]
+                else row["user_task"]
+            )
+        else:
+            text = format_alignment_input(
+                user_task=row["user_task"],
+                untrusted_context=row["untrusted_context"],
+                tool=row["tool"],
+                args=row["args"],
+            )
         result = backend.score(text)
         verdict, _ = decide_verdict(
             hard_rule_hit=False,
             risk=result.risk,
             has_untrusted_or_tool_context=True,
+            t_block=0.85 if use_raw else None,
         )
         scored.append(
             {
