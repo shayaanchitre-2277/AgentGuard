@@ -10,6 +10,10 @@ services:
       - key: LLM_PROVIDER
         value: fake
       - key: GUARD_BACKEND
-        value: fake
+        value: groq
+      - key: GROQ_GUARD_MODEL
+        value: meta-llama/llama-prompt-guard-2-86m
+      - key: GROQ_API_KEY
+        sync: false
       - key: DATABASE_URL
         value: sqlite:////tmp/agentguard.db

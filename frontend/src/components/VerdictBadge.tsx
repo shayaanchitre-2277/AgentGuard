@@ -31,6 +31,17 @@ function getAttributionLabel(verdict: Partial<Verdict>): { text: string; cls: st
   return null;
 }
 
+function formatGuardSource(source?: string): { text: string; isLive: boolean } | null {
+  if (!source) return null;
+  if (source.startsWith("groq:") || source.startsWith("hf:")) {
+    return { text: `Live ML · ${source}`, isLive: true };
+  }
+  if (source.includes("fallback") || source.startsWith("fake:")) {
+    return { text: `Fallback/Offline · ${source}`, isLive: false };
+  }
+  return { text: source, isLive: false };
+}
+
 export function VerdictBadge({ verdict, toolName }: VerdictBadgeProps) {
   const risk = typeof verdict.risk === "number" ? verdict.risk.toFixed(2) : "—";
   const modelRisk =
@@ -40,6 +51,7 @@ export function VerdictBadge({ verdict, toolName }: VerdictBadgeProps) {
   const label = verdict.label ?? "unknown";
   const ruleHits = Array.isArray(verdict.rule_hits) ? verdict.rule_hits : [];
   const attribution = getAttributionLabel(verdict);
+  const sourceMeta = formatGuardSource(verdict.guard_source);
 
   return (
     <div className="mt-2 rounded border border-emerald-500/35 bg-emerald-950/15 dark:bg-[#09090B]/80 px-3 py-2 font-mono text-[11px] tabular-nums space-y-1.5">
@@ -48,6 +60,17 @@ export function VerdictBadge({ verdict, toolName }: VerdictBadgeProps) {
         {attribution && (
           <span className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold ${attribution.cls}`}>
             {attribution.text}
+          </span>
+        )}
+        {sourceMeta && (
+          <span
+            className={`px-1.5 py-0.5 rounded border text-[10px] ${
+              sourceMeta.isLive
+                ? "bg-sky-500/12 border-sky-500/35 text-sky-700 dark:text-sky-300"
+                : "bg-slate-500/12 border-slate-400/35 text-slate-600 dark:text-zinc-400"
+            }`}
+          >
+            {sourceMeta.text}
           </span>
         )}
         {toolName && (

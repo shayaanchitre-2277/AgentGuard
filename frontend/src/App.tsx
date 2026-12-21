@@ -51,10 +51,21 @@ export default function App() {
     { key: "benchmark", label: "Benchmarks", Icon: BarChart3 },
   ];
 
-  const guardBackendName =
-    health?.guard_backend === "hf" || benchmark?.metadata?.is_real_model
-      ? "ProtectAI DeBERTa-v3"
-      : "Deterministic Sandbox";
+  let guardStatusLabel = "Offline Sandbox · Fake Guard";
+  let guardIsLive = false;
+  if (health?.guard_backend === "groq") {
+    if (health.live_ml_configured) {
+      guardStatusLabel = "Live ML · Prompt Guard 2 (Groq)";
+      guardIsLive = true;
+    } else {
+      guardStatusLabel = "Fallback Sandbox · Groq Key Unset";
+    }
+  } else if (health?.guard_backend === "hf") {
+    guardStatusLabel = "Local ML · ProtectAI DeBERTa-v3";
+    guardIsLive = true;
+  } else if (!health && benchmark?.metadata?.is_real_model) {
+    guardStatusLabel = "Offline Sandbox · Fake Guard";
+  }
 
   return (
     <div className="min-h-screen soc-grid-bg bg-slate-50 text-slate-900 dark:bg-[#09090B] dark:text-[#FAFAFA] transition-colors relative">
@@ -120,8 +131,13 @@ export default function App() {
               {health ? "LangGraph Engine" : healthErr ? "API Offline" : "Connecting..."}
             </span>
 
-            <span className="hidden md:inline-flex items-center rounded border border-slate-200 dark:border-[#27272A] bg-slate-100 dark:bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-slate-600 dark:text-zinc-400">
-              {guardBackendName}
+            <span className="hidden md:inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#27272A] bg-slate-100 dark:bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-slate-600 dark:text-zinc-300">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  guardIsLive ? "bg-emerald-500" : "bg-amber-400"
+                }`}
+              />
+              {guardStatusLabel}
             </span>
 
             <button

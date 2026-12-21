@@ -21,6 +21,8 @@ class ScoreResult(BaseModel):
     risk: float
     label: str
     latency_ms: float
+    source: str = ""
+    fallback_reason: str | None = None
 
 
 @runtime_checkable

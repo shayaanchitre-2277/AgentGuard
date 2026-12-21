@@ -59,4 +59,5 @@ class HFGuardBackend:
             risk=round(risk, 4),
             label=label,
             latency_ms=round(latency_ms, 3),
+            source=f"hf:{self.model_name}",
         )

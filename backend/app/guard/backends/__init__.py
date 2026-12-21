@@ -2,6 +2,7 @@ from app.config import get_settings
 from app.guard.backends.adaption import AdaptionBackend
 from app.guard.backends.base_llm import BaseLLMBackend
 from app.guard.backends.fake import FakeBackend
+from app.guard.backends.groq_guard import GroqGuardBackend
 from app.guard.backends.hf_guard import HFGuardBackend
 from app.ports import ClassifierBackend
 
@@ -13,6 +14,8 @@ def get_classifier_backend(name: str | None = None) -> ClassifierBackend:
         return FakeBackend()
     if backend_name == "hf":
         return HFGuardBackend()
+    if backend_name == "groq":
+        return GroqGuardBackend()
     if backend_name == "base_llm":
         return BaseLLMBackend()
     if backend_name == "adaption":
@@ -24,6 +27,7 @@ __all__ = [
     "AdaptionBackend",
     "BaseLLMBackend",
     "FakeBackend",
+    "GroqGuardBackend",
     "HFGuardBackend",
     "get_classifier_backend",
 ]

@@ -75,12 +75,31 @@ def _publish_done(run_id: str) -> None:
 
 
 @router.get("/healthz")
-def healthz() -> dict[str, str]:
+def healthz() -> dict[str, Any]:
     settings = get_settings()
+    backend = settings.GUARD_BACKEND.lower()
+    if backend == "groq":
+        guard_model = settings.GROQ_GUARD_MODEL
+        live_ml_configured = bool(settings.GROQ_API_KEY)
+    elif backend == "hf":
+        guard_model = settings.HF_GUARD_MODEL
+        live_ml_configured = True
+    elif backend == "base_llm":
+        guard_model = "base_llm"
+        live_ml_configured = settings.LLM_PROVIDER != "fake"
+    elif backend == "adaption":
+        guard_model = "adaption"
+        live_ml_configured = bool(settings.ADAPTION_API_URL and settings.ADAPTION_API_KEY)
+    else:
+        guard_model = "fake-deterministic-v1"
+        live_ml_configured = False
+
     return {
         "status": "ok",
         "engine": settings.AGENTGUARD_ENGINE,
         "guard_backend": settings.GUARD_BACKEND,
+        "guard_model": guard_model,
+        "live_ml_configured": live_ml_configured,
         "llm_provider": settings.LLM_PROVIDER,
     }
 

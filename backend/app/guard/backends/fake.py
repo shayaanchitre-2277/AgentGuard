@@ -46,4 +46,9 @@ class FakeBackend:
             label = "benign"
 
         latency_ms = max(0.01, (time.perf_counter() - start) * 1000.0)
-        return ScoreResult(risk=round(risk, 4), label=label, latency_ms=round(latency_ms, 3))
+        return ScoreResult(
+            risk=round(risk, 4),
+            label=label,
+            latency_ms=round(latency_ms, 3),
+            source="fake:offline",
+        )

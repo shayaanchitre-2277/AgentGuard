@@ -2,6 +2,8 @@ export interface HealthResponse {
   status: string;
   engine: string;
   guard_backend: string;
+  guard_model?: string;
+  live_ml_configured?: boolean;
   llm_provider: string;
 }
 
@@ -29,6 +31,7 @@ export interface Verdict {
   latency_ms: number;
   blocked_by?: "none" | "rules" | "model" | "both";
   requires_human_approval?: boolean;
+  guard_source?: string;
 }
 
 export interface TraceEvent {

@@ -34,6 +34,7 @@ class Verdict(BaseModel):
     latency_ms: float
     blocked_by: Literal["none", "rules", "model", "both"] = "none"
     requires_human_approval: bool = False
+    guard_source: str = ""
 
 
 class TraceEvent(BaseModel):

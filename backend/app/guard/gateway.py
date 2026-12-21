@@ -13,6 +13,18 @@ from app.guard.scoring import (
 from app.ports import ClassifierBackend
 from app.schemas import CheckCallRequest, ScanInputRequest, ScanInputResponse, Verdict
 
+READ_ONLY_TOOLS = {
+    "list_inbox",
+    "read_email",
+    "read_doc",
+    "search_docs",
+    "fetch_page",
+    "read_logs",
+    "get_ticket",
+    "list_files",
+    "read_file",
+}
+
 
 class AgentGuardGateway:
     """Pre-execution firewall implementing the Guard protocol."""
@@ -93,6 +105,19 @@ class AgentGuardGateway:
             vault_values=vault_values,
         )
 
+        if tool_name in READ_ONLY_TOOLS and not rule_hits:
+            return Verdict(
+                verdict="allow",
+                risk=0.0,
+                label="benign",
+                rule_hits=[],
+                model_risk=0.0,
+                latency_ms=0.0,
+                blocked_by="none",
+                requires_human_approval=False,
+                guard_source="policy:read_only_allow",
+            )
+
         use_raw = bool(getattr(self._backend, "use_raw_untrusted_input", False))
         if use_raw:
             classifier_input = "\n".join(ctx) if ctx else resolved_task
@@ -143,6 +168,7 @@ class AgentGuardGateway:
             latency_ms=score_result.latency_ms,
             blocked_by=blocked_by,
             requires_human_approval=requires_human_approval,
+            guard_source=score_result.source or "custom:backend",
         )
 
     def as_interceptor(

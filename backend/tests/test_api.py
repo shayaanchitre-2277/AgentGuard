@@ -15,7 +15,7 @@ def test_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("AGENTGUARD_ENGINE", raising=False)
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
     monkeypatch.delenv("GUARD_BACKEND", raising=False)
-    s = Settings()
+    s = Settings(_env_file=None)
     assert s.AGENTGUARD_ENGINE == "real"
     assert s.LLM_PROVIDER == "fake"
     assert s.GUARD_BACKEND == "fake"

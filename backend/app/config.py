@@ -15,9 +15,11 @@ class Settings(BaseSettings):
 
     AGENTGUARD_ENGINE: str = "real"
     LLM_PROVIDER: str = "fake"
-    GUARD_BACKEND: Literal["fake", "hf", "base_llm", "adaption"] = "fake"
+    GUARD_BACKEND: Literal["fake", "hf", "groq", "base_llm", "adaption"] = "fake"
     HF_GUARD_MODEL: str = "protectai/deberta-v3-base-prompt-injection-v2"
     HF_TOKEN: str | None = None
+    GROQ_API_KEY: str | None = None
+    GROQ_GUARD_MODEL: str = "meta-llama/llama-prompt-guard-2-86m"
     ADAPTION_API_URL: str | None = None
     ADAPTION_API_KEY: str | None = None
     T_BLOCK: float = 0.75
