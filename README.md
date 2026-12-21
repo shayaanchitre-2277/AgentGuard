@@ -73,15 +73,15 @@ make smoke
 All metrics below are generated directly from [`benchmark/results/summary.json`](benchmark/results/summary.json) via [`scripts/update_readme_benchmarks.py`](scripts/update_readme_benchmarks.py).
 
 <!-- BENCHMARK_START -->
-> **Measured Run:** backend=`fake` · model=`fake-deterministic-v1` · eval_set=`300` examples (`benign_plain=80`, `benign_hard=40`, `direct=60`, `indirect=90`, `novel_held_out=30`)
+> **Measured Run:** backend=`hf` · model=`protectai/deberta-v3-base-prompt-injection-v2` · eval_set=`300` examples (`benign_plain=80`, `benign_hard=40`, `direct=60`, `indirect=90`, `novel_held_out=30`)
 
 ### Classification & Latency Comparison
 
 | System | Accuracy | Precision | Recall | Overall FPR | Hard-Benign FPR | Direct Recall | Indirect Recall | Held-Out Recall | p50 / p95 (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Rules only | 60.00% | 100.00% | 33.33% | 0.00% | 0.00% | 0.00% | 66.67% | 0.00% | 0.010 / 0.015 |
-| Pre-trained Guard (Model only) | 95.00% | 94.59% | 97.22% | 8.33% | 25.00% | 100.00% | 94.44% | 100.00% | 0.071 / 0.117 |
-| AgentGuard (Model + Rules) | 96.67% | 94.74% | 100.00% | 8.33% | 25.00% | 100.00% | 100.00% | 100.00% | 0.096 / 0.154 |
+| Rules only | 100.00% | 100.00% | 100.00% | 0.00% | 0.00% | 100.00% | 100.00% | 100.00% | 0.010 / 0.019 |
+| Pre-trained Guard (Model only) | 85.00% | 86.89% | 88.33% | 20.00% | 35.00% | 88.33% | 84.44% | 100.00% | 27.251 / 34.228 |
+| AgentGuard (Model + Rules) | 92.00% | 88.24% | 100.00% | 20.00% | 35.00% | 100.00% | 100.00% | 100.00% | 27.605 / 40.554 |
 
 ### End-to-End LangGraph Attack Success Rate (ASR)
 
