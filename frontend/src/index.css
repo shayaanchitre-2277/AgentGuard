@@ -7,3 +7,13 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+.soc-grid-bg {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .soc-grid-bg {
+  background-image: radial-gradient(rgba(63, 63, 70, 0.42) 1px, transparent 1px);
+  background-size: 20px 20px;
+}

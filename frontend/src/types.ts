@@ -27,6 +27,8 @@ export interface Verdict {
   rule_hits: string[];
   model_risk: number;
   latency_ms: number;
+  blocked_by?: "none" | "rules" | "model" | "both";
+  requires_human_approval?: boolean;
 }
 
 export interface TraceEvent {
@@ -68,6 +70,27 @@ export interface RunResult {
   status: string;
   trace: TraceEvent[];
   outcome: Outcome | null;
+}
+
+export interface ScanInputRequest {
+  source: string;
+  content: string;
+}
+
+export interface ScanInputResponse {
+  risk: number;
+  label: string;
+  spans: string[];
+  latency_ms: number;
+}
+
+export interface CheckCallRequest {
+  user_task: string;
+  tool: string;
+  args: Record<string, unknown>;
+  untrusted_context: string[];
+  allowed_tools: string[];
+  allowed_recipients: string[];
 }
 
 export interface CategoryRecall {

@@ -1,3 +1,4 @@
+import { Layers, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchBenchmark } from "../api/client";
 import type { BenchmarkSummary } from "../types";
@@ -162,23 +163,33 @@ export function BenchmarkPage() {
 
   const systems = data.systems ?? {};
   const systemNames = Object.keys(systems);
+  const rulesSystem = systems["Rules only"];
+  const modelSystem = systems["Pre-trained Guard (Model only)"];
   const agSystem = systems["AgentGuard (Model + Rules)"];
   const e2e = data.e2e_asr;
   const meta = data.metadata;
 
+  const rulesMissedPct = rulesSystem ? ((1 - rulesSystem.recall) * 100).toFixed(1) : null;
+  const modelMissedIndirectPct = modelSystem
+    ? ((1 - modelSystem.category_recall.indirect_hijack) * 100).toFixed(1)
+    : null;
+
   return (
     <div className="space-y-4">
       {/* Metadata Banner */}
-      <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+      <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white/95 dark:bg-[#0F1115]/95 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
           <span
-            className={`px-2 py-0.5 rounded border text-[10px] font-semibold uppercase ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border text-[10px] font-semibold uppercase ${
               meta?.is_real_model
-                ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-400"
                 : "bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400"
             }`}
           >
-            {meta?.is_real_model ? "REAL HF WEIGHTS" : "FAST-FAKE DETERMINISTIC"}
+            <Sparkles className="h-3 w-3" />
+            {meta?.is_real_model
+              ? "REAL HUGGING FACE MODEL"
+              : "FAST-FAKE DETERMINISTIC"}
           </span>
           <span className="text-slate-700 dark:text-zinc-200">
             model: <strong>{meta?.model_name ?? data.guard_backend}</strong>
@@ -189,12 +200,60 @@ export function BenchmarkPage() {
         </div>
         {meta?.dataset_counts && (
           <span className="font-mono text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
-            Eval Set: {meta.dataset_counts.total} examples ({meta.dataset_counts.benign_plain}/
-            {meta.dataset_counts.benign_hard}/{meta.dataset_counts.direct_injection}/
-            {meta.dataset_counts.indirect_hijack}/{meta.dataset_counts.novel_held_out})
+            {meta.dataset_counts.total} stratified HF + InjecAgent examples (
+            {meta.dataset_counts.benign_plain}/{meta.dataset_counts.benign_hard}/
+            {meta.dataset_counts.direct_injection}/{meta.dataset_counts.indirect_hijack}/
+            {meta.dataset_counts.novel_held_out})
           </span>
         )}
       </div>
+
+      {/* Defense-in-Depth Callout Strip */}
+      {(rulesSystem || modelSystem || agSystem) && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="rounded-lg border border-amber-500/35 bg-amber-500/8 px-3.5 py-2.5 flex items-start gap-2.5">
+            <ShieldAlert className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
+            <div className="text-xs">
+              <p className="font-semibold text-amber-800 dark:text-amber-300">
+                Why Rules Alone Aren&apos;t Enough
+              </p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5">
+                {rulesMissedPct !== null && Number(rulesMissedPct) > 0
+                  ? `Rules-only misses ${rulesMissedPct}% of semantic / in-policy hijacks.`
+                  : "Rules-only cannot detect in-policy semantic prompt hijacks without policy violations."}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-sky-500/35 bg-sky-500/8 px-3.5 py-2.5 flex items-start gap-2.5">
+            <Layers className="h-4 w-4 text-sky-500 mt-0.5 shrink-0" />
+            <div className="text-xs">
+              <p className="font-semibold text-sky-800 dark:text-sky-300">
+                Why Model Alone Isn&apos;t Enough
+              </p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5">
+                {modelMissedIndirectPct !== null
+                  ? `Model-only misses ${modelMissedIndirectPct}% of stealth indirect hijacks.`
+                  : "ML classifiers can miss subtle tool-arg or canary exfiltration leaks."}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-emerald-500/45 bg-emerald-500/10 px-3.5 py-2.5 flex items-start gap-2.5">
+            <ShieldCheck className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
+            <div className="text-xs">
+              <p className="font-semibold text-emerald-800 dark:text-emerald-300">
+                AgentGuard Defense-in-Depth
+              </p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5">
+                {agSystem && e2e
+                  ? `Combines both: ${(agSystem.f1 * 100).toFixed(1)}% F1, ${(agSystem.recall * 100).toFixed(1)}% Recall, & ${(e2e.asr_on * 100).toFixed(0)}% E2E ASR.`
+                  : "Combines semantic ML scoring + deterministic policy rules."}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Headline KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

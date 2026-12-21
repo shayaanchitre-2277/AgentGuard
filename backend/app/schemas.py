@@ -32,6 +32,8 @@ class Verdict(BaseModel):
     rule_hits: list[str]
     model_risk: float
     latency_ms: float
+    blocked_by: Literal["none", "rules", "model", "both"] = "none"
+    requires_human_approval: bool = False
 
 
 class TraceEvent(BaseModel):

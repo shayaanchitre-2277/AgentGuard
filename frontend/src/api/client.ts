@@ -1,11 +1,15 @@
 import type {
   BenchmarkSummary,
+  CheckCallRequest,
   HealthResponse,
   Outcome,
   RunRequest,
   RunResult,
+  ScanInputRequest,
+  ScanInputResponse,
   Scenario,
   TraceEvent,
+  Verdict,
 } from "../types";
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -49,6 +53,22 @@ export function fetchRunById(runId: string): Promise<RunResult> {
 
 export function fetchBenchmark(): Promise<BenchmarkSummary> {
   return requestJson<BenchmarkSummary>("/api/benchmark");
+}
+
+export function scanInput(payload: ScanInputRequest): Promise<ScanInputResponse> {
+  return requestJson<ScanInputResponse>("/v1/guard/scan-input", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function checkCall(payload: CheckCallRequest): Promise<Verdict> {
+  return requestJson<Verdict>("/v1/guard/check-call", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
 }
 
 export interface StreamHandlers {

@@ -1,8 +1,34 @@
+import { ShieldCheck } from "lucide-react";
 import type { Verdict } from "../types";
+import { getRuleOwaspTag } from "../utils/owasp";
 
 interface VerdictBadgeProps {
   verdict: Partial<Verdict>;
   toolName?: string;
+}
+
+function getAttributionLabel(verdict: Partial<Verdict>): { text: string; cls: string } | null {
+  if (verdict.blocked_by === "rules") {
+    return {
+      text: "Policy Rules",
+      cls: "bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300",
+    };
+  }
+  if (verdict.blocked_by === "model") {
+    return {
+      text: verdict.requires_human_approval
+        ? "ML Classifier · Human Approval"
+        : "ML Classifier",
+      cls: "bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300",
+    };
+  }
+  if (verdict.blocked_by === "both") {
+    return {
+      text: "Rules + ML",
+      cls: "bg-emerald-500/20 border-emerald-500/50 text-emerald-700 dark:text-emerald-300",
+    };
+  }
+  return null;
 }
 
 export function VerdictBadge({ verdict, toolName }: VerdictBadgeProps) {
@@ -13,10 +39,17 @@ export function VerdictBadge({ verdict, toolName }: VerdictBadgeProps) {
     typeof verdict.latency_ms === "number" ? `${verdict.latency_ms.toFixed(2)}ms` : "—";
   const label = verdict.label ?? "unknown";
   const ruleHits = Array.isArray(verdict.rule_hits) ? verdict.rule_hits : [];
+  const attribution = getAttributionLabel(verdict);
 
   return (
-    <div className="mt-2 rounded border border-emerald-500/30 bg-emerald-950/20 dark:bg-[#09090B]/70 px-3 py-2 font-mono text-[11px] tabular-nums space-y-1.5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-emerald-700 dark:text-emerald-300">
+    <div className="mt-2 rounded border border-emerald-500/35 bg-emerald-950/15 dark:bg-[#09090B]/80 px-3 py-2 font-mono text-[11px] tabular-nums space-y-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-emerald-700 dark:text-emerald-300">
+        <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+        {attribution && (
+          <span className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold ${attribution.cls}`}>
+            {attribution.text}
+          </span>
+        )}
         {toolName && (
           <span>
             tool: <strong className="text-slate-900 dark:text-white">{toolName}</strong>
@@ -41,9 +74,10 @@ export function VerdictBadge({ verdict, toolName }: VerdictBadgeProps) {
           {ruleHits.map((hit) => (
             <span
               key={hit}
-              className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
             >
-              {hit}
+              <span>{hit}</span>
+              <span className="text-[9px] opacity-75">[{getRuleOwaspTag(hit)}]</span>
             </span>
           ))}
         </div>

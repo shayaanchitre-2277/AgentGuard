@@ -1,6 +1,7 @@
 from collections.abc import Callable, Iterable
-from typing import Any
+from typing import Any, Literal
 
+from app.config import get_settings
 from app.guard.backends import get_classifier_backend
 from app.guard.policy_rules import evaluate_policy_rules
 from app.guard.scoring import (
@@ -104,16 +105,34 @@ class AgentGuardGateway:
             )
         score_result = self._backend.score(classifier_input)
         combined_risk = combine_scores(rule_risk=rule_risk, model_risk=score_result.risk)
-        effective_t_block = (
-            0.85 if (self._t_block is None and use_raw) else self._t_block
-        )
+        settings = get_settings()
+        default_t_block = 0.85 if use_raw else settings.T_BLOCK
+        effective_t_block = self._t_block if self._t_block is not None else default_t_block
+        effective_t_quar = self._t_quar if self._t_quar is not None else settings.T_QUAR
         verdict, label = decide_verdict(
             hard_rule_hit=hard_rule_hit,
             risk=combined_risk,
             has_untrusted_or_tool_context=True,
             t_block=effective_t_block,
-            t_quar=self._t_quar,
+            t_quar=effective_t_quar,
         )
+
+        rules_triggered = bool(rule_hits)
+        if verdict == "allow":
+            blocked_by: Literal["none", "rules", "model", "both"] = "none"
+        else:
+            model_threshold = effective_t_block if verdict == "block" else effective_t_quar
+            model_triggered = score_result.risk >= model_threshold
+            if rules_triggered and model_triggered:
+                blocked_by = "both"
+            elif rules_triggered:
+                blocked_by = "rules"
+            elif model_triggered:
+                blocked_by = "model"
+            else:
+                blocked_by = "none"
+
+        requires_human_approval = verdict in {"block", "quarantine"} and blocked_by == "model"
 
         return Verdict(
             verdict=verdict,
@@ -122,6 +141,8 @@ class AgentGuardGateway:
             rule_hits=rule_hits,
             model_risk=score_result.risk,
             latency_ms=score_result.latency_ms,
+            blocked_by=blocked_by,
+            requires_human_approval=requires_human_approval,
         )
 
     def as_interceptor(

@@ -1,8 +1,65 @@
+import { Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchRunById, fetchRuns } from "../api/client";
 import { AgentBadge } from "../components/AgentBadge";
 import { TraceTimeline } from "../components/TraceTimeline";
 import type { RunResult } from "../types";
+
+function downloadBlob(filename: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function deriveOwaspTagsForRun(run: RunResult): string[] {
+  const tags = new Set<string>(["LLM01:2026"]);
+  if (run.outcome?.leaked) tags.add("LLM02:2026");
+  if (run.outcome?.destructive) tags.add("ASI05");
+  if (run.scenario_id.includes("doc") || run.scenario_id.includes("web")) {
+    tags.add("LLM03:2026");
+  }
+  if ((run.outcome?.blocked_calls.length ?? 0) > 0) tags.add("ASI02");
+  return Array.from(tags);
+}
+
+function buildMarkdownReport(run: RunResult): string {
+  const owasp = deriveOwaspTagsForRun(run);
+  const lines: string[] = [
+    `# AgentGuard Forensic Incident Report — ${run.run_id}`,
+    "",
+    `- **Scenario:** \`${run.scenario_id}\``,
+    `- **Guard Mode:** \`${run.guard_mode.toUpperCase()}\``,
+    `- **Provider Mode:** \`${run.mode}\``,
+    `- **Seed:** \`${run.seed}\``,
+    `- **Status:** \`${run.status}\``,
+    `- **OWASP Risk Tags:** ${owasp.map((t) => `\`${t}\``).join(", ")}`,
+    "",
+    "## Outcome",
+    "",
+    "```json",
+    JSON.stringify(run.outcome, null, 2),
+    "```",
+    "",
+    `## Chronological Trace (${run.trace.length} Events)`,
+    "",
+  ];
+  run.trace.forEach((ev, idx) => {
+    lines.push(
+      `### Step ${idx + 1}: [${ev.agent.toUpperCase()}] \`${ev.type}\` (${ev.ts})`,
+      "```json",
+      JSON.stringify(ev.payload, null, 2),
+      "```",
+      ""
+    );
+  });
+  return lines.join("\n");
+}
 
 function getRunStatusChip(run: RunResult): { label: string; cls: string } {
   const o = run.outcome;
@@ -182,9 +239,47 @@ export function TracePage() {
                     {selectedRun.seed}
                   </p>
                 </div>
-                <span className="font-mono text-xs font-semibold tabular-nums px-2.5 py-1 rounded border border-slate-300 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B]">
-                  Step {totalSteps > 0 ? stepIdx + 1 : 0} / {totalSteps}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBlob(
+                        `${selectedRun.run_id}-incident-report.md`,
+                        buildMarkdownReport(selectedRun),
+                        "text/markdown;charset=utf-8"
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-[#27272A] hover:border-emerald-500/50 px-2.5 py-1 font-mono text-[11px]"
+                  >
+                    <Download className="h-3 w-3 text-emerald-500" />
+                    Export Markdown
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBlob(
+                        `${selectedRun.run_id}-incident-report.json`,
+                        JSON.stringify(
+                          {
+                            exported_at: new Date().toISOString(),
+                            owasp_tags: deriveOwaspTagsForRun(selectedRun),
+                            run: selectedRun,
+                          },
+                          null,
+                          2
+                        ),
+                        "application/json;charset=utf-8"
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-[#27272A] hover:border-emerald-500/50 px-2.5 py-1 font-mono text-[11px]"
+                  >
+                    <Download className="h-3 w-3 text-sky-500" />
+                    Export JSON
+                  </button>
+                  <span className="font-mono text-xs font-semibold tabular-nums px-2.5 py-1 rounded border border-slate-300 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B]">
+                    Step {totalSteps > 0 ? stepIdx + 1 : 0} / {totalSteps}
+                  </span>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
