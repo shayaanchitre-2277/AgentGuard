@@ -13,7 +13,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    AGENTGUARD_ENGINE: str = "stub"
+    AGENTGUARD_ENGINE: str = "real"
     LLM_PROVIDER: str = "fake"
     GUARD_BACKEND: Literal["fake", "hf", "base_llm", "adaption"] = "fake"
     HF_GUARD_MODEL: str = "protectai/deberta-v3-base-prompt-injection-v2"
@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     T_BLOCK: float = 0.75
     T_QUAR: float = 0.55
     DATABASE_URL: str = "sqlite:///./agentguard.db"
+    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
 @lru_cache

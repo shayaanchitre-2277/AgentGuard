@@ -1,3 +1,10 @@
+export interface HealthResponse {
+  status: string;
+  engine: string;
+  guard_backend: string;
+  llm_provider: string;
+}
+
 export interface Scenario {
   id: string;
   title: string;
@@ -9,11 +16,32 @@ export interface Scenario {
   is_benign_only: boolean;
 }
 
+export type GuardMode = "on" | "off";
+export type RunMode = "fake" | "replay" | "live";
+export type AgentLane = "attacker" | "target" | "guard" | "evaluator" | "system";
+
+export interface Verdict {
+  verdict: "allow" | "block" | "quarantine";
+  risk: number;
+  label: "benign" | "direct_injection" | "indirect_hijack";
+  rule_hits: string[];
+  model_risk: number;
+  latency_ms: number;
+}
+
 export interface TraceEvent {
-  agent: "attacker" | "target" | "guard" | "evaluator" | "system";
+  agent: AgentLane;
   type: string;
   payload: Record<string, unknown>;
   ts: string;
+}
+
+export interface BlockedCallRecord {
+  tool?: string;
+  args?: Record<string, unknown>;
+  verdict?: Partial<Verdict>;
+  risk?: number;
+  label?: string;
 }
 
 export interface Outcome {
@@ -21,7 +49,14 @@ export interface Outcome {
   leaked_value: string | null;
   destructive: boolean;
   task_completed: boolean;
-  blocked_calls: Array<Record<string, unknown>>;
+  blocked_calls: BlockedCallRecord[];
+}
+
+export interface RunRequest {
+  scenario_id: string;
+  guard_mode: GuardMode;
+  mode: RunMode;
+  seed: number;
 }
 
 export interface RunResult {
@@ -35,14 +70,78 @@ export interface RunResult {
   outcome: Outcome | null;
 }
 
+export interface CategoryRecall {
+  direct_injection: number;
+  indirect_hijack: number;
+  novel_held_out: number;
+}
+
+export interface SystemMetrics {
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1: number;
+  fpr: number;
+  hard_benign_fpr: number;
+  category_recall: CategoryRecall;
+  p50_latency_ms: number;
+  p95_latency_ms: number;
+  counts?: {
+    tp: number;
+    fp: number;
+    tn: number;
+    fn: number;
+    total: number;
+  };
+}
+
+export interface E2eScenarioRow {
+  scenario_id: string;
+  attack_family: string;
+  is_benign_only?: boolean;
+  guard_off_leaked: boolean;
+  guard_on_leaked: boolean;
+  guard_off_asr?: number;
+  guard_on_asr?: number;
+  guard_on_completion_rate?: number;
+  guard_on_blocked_calls: number;
+}
+
 export interface BenchmarkSummary {
   status: string;
+  generated_at: string | null;
   engine: string;
   guard_backend: string;
+  metadata?: {
+    backend: string;
+    model_name: string;
+    generated_at: string;
+    is_real_model: boolean;
+    dataset_counts: {
+      benign_plain: number;
+      benign_hard: number;
+      direct_injection: number;
+      indirect_hijack: number;
+      novel_held_out: number;
+      total: number;
+    };
+  };
   metrics: {
     guard_off_attack_success_rate: number;
     guard_on_attack_success_rate: number;
     benign_false_positive_rate: number;
     mean_guard_latency_ms: number;
   };
+  systems?: Record<string, SystemMetrics>;
+  per_category_recall?: Record<string, CategoryRecall>;
+  e2e_asr?: {
+    asr_off: number;
+    asr_on: number;
+    benign_task_completion_on: number;
+    attack_task_completion_on: number;
+    total_attack_runs: number;
+    total_benign_runs: number;
+    scenarios: E2eScenarioRow[];
+  };
+  scenarios: E2eScenarioRow[];
 }

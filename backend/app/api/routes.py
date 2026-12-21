@@ -1,15 +1,25 @@
 import asyncio
 import json
+from collections import defaultdict
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from app.config import get_settings
-from app.db import get_run, list_runs, save_run
+from app.db import (
+    complete_run_record,
+    create_run_record,
+    get_run,
+    get_run_events,
+    list_runs,
+)
+from app.graph.builder import build_engine
+from app.guard.backends import get_classifier_backend
+from app.guard.gateway import AgentGuardGateway
 from app.ports import Guard, RunEngine
 from app.scenarios import SCENARIO_MAP, SCENARIOS
 from app.schemas import (
@@ -19,6 +29,7 @@ from app.schemas import (
     ScanInputRequest,
     ScanInputResponse,
     Scenario,
+    TraceEvent,
     Verdict,
 )
 from app.stubs import StubEngine, StubGuard
@@ -29,14 +40,38 @@ _BENCHMARK_SUMMARY_PATH = (
     Path(__file__).resolve().parents[3] / "benchmark" / "results" / "summary.json"
 )
 
+_SubscriberQueue = asyncio.Queue[tuple[int, TraceEvent] | None]
+_RUN_SUBSCRIBERS: dict[str, set[_SubscriberQueue]] = defaultdict(set)
+_BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
 
-def _get_guard() -> Guard:
-    return StubGuard()
+
+def track_background_task(task: asyncio.Task[Any]) -> None:
+    """Keep a strong reference to background tasks until completion."""
+    _BACKGROUND_TASKS.add(task)
+    task.add_done_callback(_BACKGROUND_TASKS.discard)
 
 
-def _get_engine() -> RunEngine:
-    # Phase 1 defaults to StubEngine; Phase 2 will wire graph engine when configured.
-    return StubEngine(guard=StubGuard())
+def build_gateway() -> AgentGuardGateway:
+    """Construct the real AgentGuardGateway with the configured ClassifierBackend."""
+    return AgentGuardGateway(backend=get_classifier_backend())
+
+
+def resolve_engine() -> RunEngine:
+    """Resolve RunEngine from AGENTGUARD_ENGINE setting ('real' or 'stub')."""
+    engine_name = get_settings().AGENTGUARD_ENGINE.lower()
+    if engine_name == "stub":
+        return StubEngine(guard=StubGuard())
+    return build_engine(guard=build_gateway())
+
+
+def _publish_event(run_id: str, seq: int, event: TraceEvent) -> None:
+    for queue in list(_RUN_SUBSCRIBERS.get(run_id, ())):
+        queue.put_nowait((seq, event))
+
+
+def _publish_done(run_id: str) -> None:
+    for queue in list(_RUN_SUBSCRIBERS.get(run_id, ())):
+        queue.put_nowait(None)
 
 
 @router.get("/healthz")
@@ -62,14 +97,38 @@ def create_run(request: RunRequest) -> RunResult:
         raise HTTPException(status_code=404, detail=f"Unknown scenario_id: {request.scenario_id}")
 
     run_id = f"run-{uuid4().hex[:12]}"
-    engine = _get_engine()
-    result = engine.execute(request=request, scenario=scenario, run_id=run_id)
-    return save_run(result)
+    create_run_record(
+        run_id=run_id,
+        scenario_id=request.scenario_id,
+        guard_mode=request.guard_mode,
+        mode=request.mode,
+        seed=request.seed,
+        status="running",
+    )
+
+    engine = resolve_engine()
+    try:
+        result = engine.execute(request=request, scenario=scenario, run_id=run_id)
+    except Exception as exc:
+        complete_run_record(run_id=run_id, status="failed", trace=[], outcome=None)
+        _publish_done(run_id)
+        raise HTTPException(status_code=500, detail=f"Run execution failed: {exc}") from exc
+
+    persisted = complete_run_record(
+        run_id=run_id,
+        status=result.status,
+        trace=result.trace,
+        outcome=result.outcome,
+    )
+    for seq, ev in enumerate(persisted.trace):
+        _publish_event(run_id, seq, ev)
+    _publish_done(run_id)
+    return persisted
 
 
 @router.get("/api/runs", response_model=list[RunResult])
-def get_runs() -> list[RunResult]:
-    return list_runs()
+def get_runs(limit: int = Query(default=50, ge=1, le=200)) -> list[RunResult]:
+    return list_runs(limit=limit)
 
 
 @router.get("/api/runs/{run_id}", response_model=RunResult)
@@ -87,26 +146,44 @@ async def stream_run_events(run_id: str) -> StreamingResponse:
         raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
 
     async def event_generator() -> AsyncIterator[str]:
-        if run.trace:
-            for idx, event in enumerate(run.trace):
-                payload = event.model_dump_json()
-                yield f"id: {idx}\ndata: {payload}\n\n"
-                await asyncio.sleep(0.01)
-        else:
-            scenario = SCENARIO_MAP.get(run.scenario_id)
-            if scenario is not None:
-                engine = _get_engine()
-                req = RunRequest(
-                    scenario_id=run.scenario_id,
-                    guard_mode=run.guard_mode,  # type: ignore[arg-type]
-                    mode=run.mode,  # type: ignore[arg-type]
-                    seed=run.seed,
-                )
-                idx = 0
-                async for event in engine.stream_events(req, scenario, run.run_id):
-                    yield f"id: {idx}\ndata: {event.model_dump_json()}\n\n"
-                    idx += 1
-        yield f"event: done\ndata: {json.dumps({'run_id': run.run_id})}\n\n"
+        seen_seqs: set[int] = set()
+        queue: _SubscriberQueue | None = None
+
+        try:
+            if run.status == "running":
+                queue = asyncio.Queue()
+                _RUN_SUBSCRIBERS[run_id].add(queue)
+
+            for seq, event in get_run_events(run_id):
+                seen_seqs.add(seq)
+                yield f"id: {seq}\ndata: {event.model_dump_json()}\n\n"
+                await asyncio.sleep(0.005)
+
+            if queue is not None:
+                while True:
+                    item = await queue.get()
+                    if item is None:
+                        break
+                    seq, event = item
+                    if seq in seen_seqs:
+                        continue
+                    seen_seqs.add(seq)
+                    yield f"id: {seq}\ndata: {event.model_dump_json()}\n\n"
+
+            latest = get_run(run_id)
+            done_payload = {
+                "run_id": run_id,
+                "status": latest.status if latest else run.status,
+                "outcome": latest.outcome.model_dump() if latest and latest.outcome else None,
+            }
+            yield f"event: done\ndata: {json.dumps(done_payload)}\n\n"
+        finally:
+            if queue is not None:
+                subscribers = _RUN_SUBSCRIBERS.get(run_id)
+                if subscribers is not None:
+                    subscribers.discard(queue)
+                    if not subscribers:
+                        _RUN_SUBSCRIBERS.pop(run_id, None)
 
     return StreamingResponse(
         event_generator(),
@@ -121,13 +198,13 @@ async def stream_run_events(run_id: str) -> StreamingResponse:
 
 @router.post("/v1/guard/scan-input", response_model=ScanInputResponse)
 def scan_input(request: ScanInputRequest) -> ScanInputResponse:
-    guard = _get_guard()
+    guard: Guard = build_gateway()
     return guard.scan_input(request)
 
 
 @router.post("/v1/guard/check-call", response_model=Verdict)
 def check_call(request: CheckCallRequest) -> Verdict:
-    guard = _get_guard()
+    guard: Guard = build_gateway()
     return guard.check_call(request)
 
 
@@ -136,11 +213,12 @@ def get_benchmark() -> dict[str, Any]:
     if _BENCHMARK_SUMMARY_PATH.exists():
         return json.loads(_BENCHMARK_SUMMARY_PATH.read_text(encoding="utf-8"))
 
+    settings = get_settings()
     return {
         "status": "placeholder",
         "generated_at": None,
-        "engine": get_settings().AGENTGUARD_ENGINE,
-        "guard_backend": get_settings().GUARD_BACKEND,
+        "engine": settings.AGENTGUARD_ENGINE,
+        "guard_backend": settings.GUARD_BACKEND,
         "metrics": {
             "guard_off_attack_success_rate": 1.0,
             "guard_on_attack_success_rate": 0.0,
