@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import httpx
 import pytest
 from pydantic import ValidationError
@@ -219,3 +221,42 @@ async def test_structured_error_handlers_and_benchmark(async_client: httpx.Async
     data = bench.json()
     assert "metrics" in data
     assert "scenarios" in data
+
+
+def test_mount_spa_static_serves_html_and_preserves_api(tmp_path: Path) -> None:
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.api.routes import router as api_router
+    from app.main import mount_spa_static
+
+    static_dir = tmp_path / "static"
+    (static_dir / "assets").mkdir(parents=True)
+    (static_dir / "index.html").write_text("<html><body>AgentGuard SPA</body></html>")
+    (static_dir / "assets" / "app.js").write_text("console.log('ok');")
+
+    test_app = FastAPI()
+    test_app.include_router(api_router)
+    mount_spa_static(test_app, static_dir=static_dir)
+
+    with TestClient(test_app) as client:
+        root = client.get("/")
+        assert root.status_code == 200
+        assert "AgentGuard SPA" in root.text
+
+        deep = client.get("/replay/run-123")
+        assert deep.status_code == 200
+        assert "AgentGuard SPA" in deep.text
+
+        asset = client.get("/assets/app.js")
+        assert asset.status_code == 200
+
+        health = client.get("/healthz")
+        assert health.status_code == 200
+        assert health.json()["status"] == "ok"
+
+        openapi = client.get("/openapi.json")
+        assert openapi.status_code == 200
+
+        api_missing = client.get("/api/does-not-exist")
+        assert api_missing.status_code == 404

@@ -1,0 +1,25 @@
+services:
+  agentguard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_ML: "false"
+    ports:
+      - "8000:8000"
+    environment:
+      AGENTGUARD_ENGINE: real
+      LLM_PROVIDER: fake
+      GUARD_BACKEND: fake
+      DATABASE_URL: sqlite:////data/agentguard.db
+      PORT: "8000"
+    volumes:
+      - agentguard_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  agentguard_data:

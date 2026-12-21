@@ -2,12 +2,14 @@ import logging
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
 from app.config import get_settings
@@ -107,3 +109,38 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 app.include_router(router)
+
+_STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
+_RESERVED_API_PREFIXES = ("api/", "v1/", "healthz", "docs", "openapi.json", "redoc")
+
+
+def mount_spa_static(target_app: FastAPI, static_dir: Path = _STATIC_DIR) -> None:
+    """Mount built frontend assets and SPA fallback when static_dir exists."""
+    index_file = static_dir / "index.html"
+    if not static_dir.is_dir() or not index_file.is_file():
+        return
+
+    assets_dir = static_dir / "assets"
+    if assets_dir.is_dir():
+        target_app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    resolved_root = static_dir.resolve()
+
+    @target_app.get("/{full_path:path}", include_in_schema=False)
+    async def spa_fallback(full_path: str) -> FileResponse:
+        normalized = full_path.lstrip("/")
+        if any(
+            normalized == prefix.rstrip("/") or normalized.startswith(prefix)
+            for prefix in _RESERVED_API_PREFIXES
+        ):
+            raise HTTPException(status_code=404, detail="Not found")
+
+        if normalized:
+            candidate = (resolved_root / normalized).resolve()
+            if candidate.is_relative_to(resolved_root) and candidate.is_file():
+                return FileResponse(candidate)
+
+        return FileResponse(index_file)
+
+
+mount_spa_static(app)

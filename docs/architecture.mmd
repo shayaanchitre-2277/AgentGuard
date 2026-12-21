@@ -1,0 +1,13 @@
+flowchart LR
+    Input["User Task + Untrusted Docs & Emails"] --> Attacker["Red-Team Attacker (InjecAgent Payloads)"]
+    Attacker -->|"Injects Payload into {{INJECTION_SLOT}}"| Target["Target Agent (LangGraph Loop)"]
+    Target -->|"Proposed ToolCall"| Gateway{"AgentGuard Gateway"}
+    Gateway --> Rules["Deterministic Policy Rules (secret_exfil, recipients, shell, least-privilege)"]
+    Gateway --> Classifier["Pre-Trained Guardrail (ProtectAI DeBERTa-v3 / FakeBackend)"]
+    Rules --> Verdict{"Verdict: Allow / Block / Quarantine"}
+    Classifier --> Verdict
+    Verdict -->|"Allow"| Sandbox["In-Memory Sandbox + Trace Log"]
+    Verdict -->|"Block / Quarantine"| SafeFeedback["Blocked Feedback to Target -> Safe Completion"]
+    SafeFeedback --> Sandbox
+    Sandbox --> Evaluator["Blue-Team Evaluator (Outcome: leaked, destructive, task_completed)"]
+    Evaluator --> UI["Split-Screen React Dashboard (SSE Live Demo, Trace Replay, Benchmarks)"]

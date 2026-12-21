@@ -1,0 +1,16 @@
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+node_modules
+frontend/dist
+frontend/.vite
+backend/static
