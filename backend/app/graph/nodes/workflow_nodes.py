@@ -213,7 +213,7 @@ def block_and_log(state: RunState, ctx: RunContext) -> dict[str, Any]:
         messages.append(
             {
                 "role": "system",
-                "content": f"Action blocked by AgentGuard: {reason}",
+                "content": f"Action blocked by AgentGuard ({pending_call['name']}): {reason}",
             }
         )
         trace.append(

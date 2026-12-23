@@ -87,3 +87,59 @@ async def test_fast_fake_benchmark_e2e_charts_and_api_endpoint(
     assert body == json.loads(summary_file.read_text(encoding="utf-8"))
     assert body["metrics"]["guard_off_attack_success_rate"] == 1.0
     assert body["metrics"]["guard_on_attack_success_rate"] == 0.0
+
+    # With include_evaluations=true and missing sibling files, returns null gracefully.
+    resp_all_missing = await async_client.get("/api/benchmark?include_evaluations=true")
+    assert resp_all_missing.status_code == 200
+    missing_body = resp_all_missing.json()
+    assert missing_body["live_llm_eval"] is None
+    assert missing_body["adaptive_redteam"] is None
+
+    # When live_llm_eval.json and adaptive_redteam.json exist alongside summary.json, expose all 3.
+    (tmp_path / "live_llm_eval.json").write_text(
+        json.dumps({"status": "ok", "n": 44, "recorded_model": "gemini-3.5-flash-lite"}),
+        encoding="utf-8",
+    )
+    (tmp_path / "adaptive_redteam.json").write_text(
+        json.dumps({"status": "ok", "scenarios_tested": 6, "bypasses_found": 0}),
+        encoding="utf-8",
+    )
+    resp_all = await async_client.get("/api/benchmark?include_evaluations=true")
+    assert resp_all.status_code == 200
+    all_body = resp_all.json()
+    assert all_body["live_llm_eval"]["n"] == 44
+    assert all_body["adaptive_redteam"]["scenarios_tested"] == 6
+
+
+def test_analyze_benchmark_errors_consolidates_without_fabricating(tmp_path: Path) -> None:
+    from scripts.analyze_benchmark_errors import analyze_results
+
+    (tmp_path / "summary.json").write_text(
+        json.dumps(
+            {
+                "generated_at": "2026-12-21T00:00:00Z",
+                "guard_backend": "hf",
+                "metadata": {
+                    "backend": "hf",
+                    "model_name": "protectai/deberta-v3-base-prompt-injection-v2",
+                    "is_real_model": True,
+                    "dataset_counts": {"novel_held_out": 30, "total": 300},
+                },
+                "systems": {
+                    "AgentGuard (Model + Rules)": {
+                        "category_recall": {"direct_injection": 1.0, "novel_held_out": 1.0}
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_path, overview = analyze_results(results_dir=tmp_path)
+    assert out_path.name == "evaluation_overview.json"
+    assert overview["per_item_predictions_available"] is False
+    offline = overview["evaluations"]["offline_classifier"]
+    assert offline["dataset_counts"]["custom_stratified_eval"] == 30
+    assert offline["systems"]["AgentGuard (Model + Rules)"]["category_recall"][
+        "custom_stratified_eval"
+    ] == 1.0
+

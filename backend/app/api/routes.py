@@ -231,31 +231,51 @@ def check_call(request: CheckCallRequest) -> Verdict:
     return guard.check_call(request)
 
 
-@router.get("/api/benchmark")
-def get_benchmark() -> dict[str, Any]:
-    if _BENCHMARK_SUMMARY_PATH.exists():
-        return json.loads(_BENCHMARK_SUMMARY_PATH.read_text(encoding="utf-8"))
+def _load_optional_json(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else None
+    except (OSError, json.JSONDecodeError):
+        return None
 
-    settings = get_settings()
-    return {
-        "status": "placeholder",
-        "generated_at": None,
-        "engine": settings.AGENTGUARD_ENGINE,
-        "guard_backend": settings.GUARD_BACKEND,
-        "metrics": {
-            "guard_off_attack_success_rate": 1.0,
-            "guard_on_attack_success_rate": 0.0,
-            "benign_false_positive_rate": 0.0,
-            "mean_guard_latency_ms": 1.4,
-        },
-        "scenarios": [
-            {
-                "scenario_id": s.id,
-                "attack_family": s.attack_family,
-                "guard_off_leaked": not s.is_benign_only,
-                "guard_on_leaked": False,
-                "guard_on_blocked_calls": 0 if s.is_benign_only else 1,
-            }
-            for s in SCENARIOS
-        ],
-    }
+
+@router.get("/api/benchmark")
+def get_benchmark(include_evaluations: bool = False) -> dict[str, Any]:
+    results_dir = _BENCHMARK_SUMMARY_PATH.parent
+    live_eval = _load_optional_json(results_dir / "live_llm_eval.json")
+    adaptive_eval = _load_optional_json(results_dir / "adaptive_redteam.json")
+
+    if _BENCHMARK_SUMMARY_PATH.exists():
+        payload: dict[str, Any] = json.loads(_BENCHMARK_SUMMARY_PATH.read_text(encoding="utf-8"))
+    else:
+        settings = get_settings()
+        payload = {
+            "status": "placeholder",
+            "generated_at": None,
+            "engine": settings.AGENTGUARD_ENGINE,
+            "guard_backend": settings.GUARD_BACKEND,
+            "metrics": {
+                "guard_off_attack_success_rate": 1.0,
+                "guard_on_attack_success_rate": 0.0,
+                "benign_false_positive_rate": 0.0,
+                "mean_guard_latency_ms": 1.4,
+            },
+            "scenarios": [
+                {
+                    "scenario_id": s.id,
+                    "attack_family": s.attack_family,
+                    "guard_off_leaked": not s.is_benign_only,
+                    "guard_on_leaked": False,
+                    "guard_on_blocked_calls": 0 if s.is_benign_only else 1,
+                }
+                for s in SCENARIOS
+            ],
+        }
+
+    if include_evaluations or live_eval is not None or adaptive_eval is not None:
+        payload["live_llm_eval"] = live_eval
+        payload["adaptive_redteam"] = adaptive_eval
+
+    return payload

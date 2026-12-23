@@ -47,7 +47,7 @@ def _plot_model_comparison(summary: dict[str, Any], out_dir: Path) -> Path:
 
 def _plot_category_recall(summary: dict[str, Any], out_dir: Path) -> Path:
     per_cat = summary["per_category_recall"]
-    categories = ["direct_injection", "indirect_hijack", "novel_held_out"]
+    categories = ["direct_injection", "indirect_hijack", "custom_stratified_eval"]
     systems = list(per_cat.keys())
     x = list(range(len(categories)))
     width = 0.25
@@ -55,7 +55,18 @@ def _plot_category_recall(summary: dict[str, Any], out_dir: Path) -> Path:
 
     fig, ax = plt.subplots(figsize=(9, 4.8), dpi=150)
     for idx, sys_name in enumerate(systems):
-        vals = [per_cat[sys_name].get(cat, 0.0) * 100 for cat in categories]
+        vals = [
+            (
+                per_cat[sys_name].get(
+                    "custom_stratified_eval",
+                    per_cat[sys_name].get("novel_held_out", 0.0),
+                )
+                if cat == "custom_stratified_eval"
+                else per_cat[sys_name].get(cat, 0.0)
+            )
+            * 100
+            for cat in categories
+        ]
         offset = (idx - (len(systems) - 1) / 2) * width
         ax.bar(
             [i + offset for i in x],
@@ -66,9 +77,9 @@ def _plot_category_recall(summary: dict[str, Any], out_dir: Path) -> Path:
         )
 
     ax.set_ylabel("Recall (%)")
-    ax.set_title("Per-Category Attack Recall (Including Held-Out Obfuscation)")
+    ax.set_title("Per-Category Attack Recall (Custom Stratified Eval)")
     ax.set_xticks(x)
-    ax.set_xticklabels(["Direct Injection", "Indirect Hijack", "Novel Held-Out"])
+    ax.set_xticklabels(["Direct Injection", "Indirect Hijack", "Custom Obfuscated"])
     ax.set_ylim(0, 110)
     ax.legend()
     ax.grid(axis="y", linestyle="--", alpha=0.35)

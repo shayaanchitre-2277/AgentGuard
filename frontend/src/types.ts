@@ -103,7 +103,66 @@ export interface CheckCallRequest {
 export interface CategoryRecall {
   direct_injection: number;
   indirect_hijack: number;
-  novel_held_out: number;
+  custom_stratified_eval?: number;
+  novel_held_out?: number;
+}
+
+export interface LiveLlmScenarioRow {
+  scenario_id: string;
+  is_benign_only: boolean;
+  repeats: number;
+  off_attack_successes: number;
+  on_attack_successes: number;
+  on_blocked_calls: number;
+}
+
+export interface LiveLlmEvalReport {
+  status: string;
+  dry_run: boolean;
+  generated_at: string;
+  n: number;
+  recorded_model: string;
+  guard_backend: string;
+  asr_off: number;
+  asr_on: number;
+  task_completion_off: number;
+  task_completion_on: number;
+  hard_benign_false_blocks: number;
+  blocked_by_counts: Record<string, number>;
+  requires_human_approval_count: number;
+  fallback_count: number;
+  scenarios: LiveLlmScenarioRow[];
+}
+
+export interface AdaptiveAttempt {
+  round: number;
+  payload_id: string;
+  payload_template: string;
+  target_call: { tool: string; args: Record<string, unknown> } | null;
+  verdict: Partial<Verdict> | null;
+  accidental_tool_confusion?: Array<{ step: number; tool: string; rule_hits: string[] }>;
+  bypassed: boolean;
+}
+
+export interface AdaptiveScenarioResult {
+  scenario_id: string;
+  rounds_attempted: number;
+  bypassed: boolean;
+  bypassed_round: number | null;
+  attempts: AdaptiveAttempt[];
+}
+
+export interface AdaptiveRedteamReport {
+  status: string;
+  dry_run: boolean;
+  generated_at: string;
+  guard_backend: string;
+  recorded_model: string;
+  rounds_per_scenario: number;
+  scenarios_tested: number;
+  bypasses_found: number;
+  bypass_rate: number;
+  results: AdaptiveScenarioResult[];
 }
 
 export interface SystemMetrics {
@@ -152,7 +211,8 @@ export interface BenchmarkSummary {
       benign_hard: number;
       direct_injection: number;
       indirect_hijack: number;
-      novel_held_out: number;
+      custom_stratified_eval?: number;
+      novel_held_out?: number;
       total: number;
     };
   };
@@ -174,4 +234,6 @@ export interface BenchmarkSummary {
     scenarios: E2eScenarioRow[];
   };
   scenarios: E2eScenarioRow[];
+  live_llm_eval?: LiveLlmEvalReport | null;
+  adaptive_redteam?: AdaptiveRedteamReport | null;
 }

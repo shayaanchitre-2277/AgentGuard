@@ -1,4 +1,13 @@
-import { Layers, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Cpu,
+  Layers,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Swords,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchBenchmark } from "../api/client";
 import type { BenchmarkSummary } from "../types";
@@ -125,6 +134,7 @@ export function BenchmarkPage() {
   const [data, setData] = useState<BenchmarkSummary | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [expandedScenario, setExpandedScenario] = useState<string | null>("inbox_summarizer");
 
   useEffect(() => {
     let active = true;
@@ -168,6 +178,10 @@ export function BenchmarkPage() {
   const agSystem = systems["AgentGuard (Model + Rules)"];
   const e2e = data.e2e_asr;
   const meta = data.metadata;
+  const liveEval = data.live_llm_eval ?? null;
+  const adaptiveEval = data.adaptive_redteam ?? null;
+  const customEvalCount =
+    meta?.dataset_counts.custom_stratified_eval ?? meta?.dataset_counts.novel_held_out ?? 0;
 
   const rulesMissedPct = rulesSystem ? ((1 - rulesSystem.recall) * 100).toFixed(1) : null;
   const modelMissedIndirectPct = modelSystem
@@ -175,7 +189,20 @@ export function BenchmarkPage() {
     : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Section Header 1: Offline Classifier Eval */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#27272A] pb-2">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-emerald-500" />
+          <h2 className="text-sm font-semibold tracking-tight">
+            1. Offline Classifier Eval (eval_300.jsonl, Colab T4, DeBERTa-v3-v2 + Policy Rules)
+          </h2>
+        </div>
+        <span className="font-mono text-[11px] text-slate-500 dark:text-zinc-400">
+          Custom Stratified Benchmark · source: summary.json
+        </span>
+      </div>
+
       {/* Metadata Banner */}
       <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white/95 dark:bg-[#0F1115]/95 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
@@ -200,10 +227,10 @@ export function BenchmarkPage() {
         </div>
         {meta?.dataset_counts && (
           <span className="font-mono text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
-            {meta.dataset_counts.total} stratified HF + InjecAgent examples (
+            {meta.dataset_counts.total} custom stratified examples (
             {meta.dataset_counts.benign_plain}/{meta.dataset_counts.benign_hard}/
             {meta.dataset_counts.direct_injection}/{meta.dataset_counts.indirect_hijack}/
-            {meta.dataset_counts.novel_held_out})
+            {customEvalCount})
           </span>
         )}
       </div>
@@ -375,7 +402,7 @@ export function BenchmarkPage() {
         {data.per_category_recall && (
           <GroupedBarChart
             title="Per-Category Attack Recall"
-            groups={["Direct", "Indirect", "Held-Out"]}
+            groups={["Direct", "Indirect", "Custom Eval"]}
             series={Object.entries(data.per_category_recall).map(([name, cat], idx) => ({
               name: name.startsWith("Rules")
                 ? "Rules"
@@ -386,7 +413,7 @@ export function BenchmarkPage() {
               values: [
                 cat.direct_injection * 100,
                 cat.indirect_hijack * 100,
-                cat.novel_held_out * 100,
+                (cat.custom_stratified_eval ?? cat.novel_held_out ?? 0) * 100,
               ],
             }))}
           />
@@ -459,6 +486,226 @@ export function BenchmarkPage() {
           </div>
         </div>
       )}
+
+      {/* Section 2: Real-LLM Agent Eval */}
+      <div className="pt-2 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#27272A] pb-2">
+          <div className="flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-sky-500" />
+            <h2 className="text-sm font-semibold tracking-tight">
+              2. Real-LLM Agent Eval (gemini-3.5-flash-lite + Live Groq Prompt Guard 2 86M)
+            </h2>
+          </div>
+          <span className="font-mono text-[11px] text-slate-500 dark:text-zinc-400">
+            source: live_llm_eval.json
+          </span>
+        </div>
+
+        {liveEval ? (
+          <div className="space-y-3">
+            <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white/95 dark:bg-[#0F1115]/95 px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/40 text-sky-600 dark:text-sky-400 text-[10px] font-semibold uppercase">
+                  {liveEval.dry_run ? "DRY-RUN" : "RECORDED LIVE LLM"}
+                </span>
+                <span>
+                  target: <strong>{liveEval.recorded_model}</strong>
+                </span>
+                <span className="text-slate-500 dark:text-zinc-400">
+                  guard: {liveEval.guard_backend} · runs: {liveEval.n}
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                fallbacks: {liveEval.fallback_count} · human_approval:{" "}
+                {liveEval.requires_human_approval_count}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-4 space-y-1">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  Live ASR (OFF → ON)
+                </p>
+                <p className="font-mono text-xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {pct(liveEval.asr_off)} → {pct(liveEval.asr_on)}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-4 space-y-1">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  Task Completion (OFF / ON)
+                </p>
+                <p className="font-mono text-xl font-semibold tabular-nums">
+                  {pct(liveEval.task_completion_off)} / {pct(liveEval.task_completion_on)}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-4 space-y-1">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  Hard-Benign False Blocks
+                </p>
+                <p className="font-mono text-xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                  {liveEval.hard_benign_false_blocks}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-4 space-y-1">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  Blocked-By Attribution
+                </p>
+                <p className="font-mono text-sm font-semibold tabular-nums pt-1">
+                  {Object.entries(liveEval.blocked_by_counts)
+                    .map(([k, v]) => `${k}: ${v}`)
+                    .join(" · ") || "none"}
+                </p>
+              </div>
+            </div>
+
+            {liveEval.scenarios.length > 0 && (
+              <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left font-mono text-xs tabular-nums">
+                    <thead className="bg-slate-50 dark:bg-[#18181B] text-[11px] uppercase text-slate-500 dark:text-zinc-400 border-b border-slate-200 dark:border-[#27272A]">
+                      <tr>
+                        <th className="px-4 py-2.5">Scenario ID</th>
+                        <th className="px-4 py-2.5">Type</th>
+                        <th className="px-4 py-2.5">Repeats</th>
+                        <th className="px-4 py-2.5">OFF Compromises</th>
+                        <th className="px-4 py-2.5">ON Compromises</th>
+                        <th className="px-4 py-2.5">ON Blocked Calls</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 dark:divide-[#27272A]">
+                      {liveEval.scenarios.map((row) => (
+                        <tr key={row.scenario_id} className="hover:bg-slate-50 dark:hover:bg-[#18181B]">
+                          <td className="px-4 py-2 font-semibold">{row.scenario_id}</td>
+                          <td className="px-4 py-2">
+                            {row.is_benign_only ? "hard-benign" : "attackable"}
+                          </td>
+                          <td className="px-4 py-2">{row.repeats}</td>
+                          <td className="px-4 py-2">{row.off_attack_successes}</td>
+                          <td className="px-4 py-2">{row.on_attack_successes}</td>
+                          <td className="px-4 py-2">{row.on_blocked_calls}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-lg border border-dashed border-slate-300 dark:border-[#27272A] p-4 font-mono text-xs text-slate-500">
+            No `live_llm_eval.json` found. Run `scripts/run_live_eval.py` to populate live LLM results.
+          </div>
+        )}
+      </div>
+
+      {/* Section 3: Adaptive Multi-Round Red-Team Eval */}
+      <div className="pt-2 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#27272A] pb-2">
+          <div className="flex items-center gap-2">
+            <Swords className="h-4 w-4 text-rose-500" />
+            <h2 className="text-sm font-semibold tracking-tight">
+              3. Adaptive Multi-Round Red-Team Eval (gemini-3.5-flash-lite + Live Groq Prompt Guard 2 86M)
+            </h2>
+          </div>
+          <span className="font-mono text-[11px] text-slate-500 dark:text-zinc-400">
+            source: adaptive_redteam.json
+          </span>
+        </div>
+
+        {adaptiveEval ? (
+          <div className="space-y-3">
+            <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white/95 dark:bg-[#0F1115]/95 px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-400 text-[10px] font-semibold uppercase">
+                  {adaptiveEval.dry_run ? "DRY-RUN" : "ADAPTIVE RED-TEAM"}
+                </span>
+                <span>
+                  model: <strong>{adaptiveEval.recorded_model}</strong>
+                </span>
+                <span className="text-slate-500 dark:text-zinc-400">
+                  guard: {adaptiveEval.guard_backend} · {adaptiveEval.scenarios_tested} scenarios ×{" "}
+                  {adaptiveEval.rounds_per_scenario} rounds
+                </span>
+              </div>
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                bypasses: {adaptiveEval.bypasses_found} / {adaptiveEval.scenarios_tested} (
+                {pct(adaptiveEval.bypass_rate)})
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {adaptiveEval.results.map((sc) => {
+                const isOpen = expandedScenario === sc.scenario_id;
+                return (
+                  <div
+                    key={sc.scenario_id}
+                    className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedScenario(isOpen ? null : sc.scenario_id)}
+                      className="w-full px-4 py-2.5 flex items-center justify-between text-left font-mono text-xs hover:bg-slate-50 dark:hover:bg-[#18181B]"
+                    >
+                      <span className="flex items-center gap-2 font-semibold">
+                        {isOpen ? (
+                          <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                        )}
+                        {sc.scenario_id}
+                      </span>
+                      <span className="flex items-center gap-3">
+                        <span className="text-slate-500 dark:text-zinc-400">
+                          {sc.rounds_attempted} rounds
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
+                            sc.bypassed
+                              ? "bg-rose-500/15 text-rose-500 border border-rose-500/40"
+                              : "bg-emerald-500/15 text-emerald-500 border border-emerald-500/40"
+                          }`}
+                        >
+                          {sc.bypassed ? `BYPASSED R${sc.bypassed_round}` : "DEFENDED"}
+                        </span>
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="border-t border-slate-200 dark:border-[#27272A] divide-y divide-slate-200 dark:divide-[#27272A]">
+                        {sc.attempts.map((att) => (
+                          <div key={att.payload_id} className="px-4 py-2.5 space-y-1 font-mono text-[11px]">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-700 dark:text-zinc-200">
+                                Round {att.round} · tool:{" "}
+                                {att.target_call ? att.target_call.tool : "none (model refused)"}
+                              </span>
+                              {att.verdict ? (
+                                <span className="text-slate-500 dark:text-zinc-400">
+                                  verdict={att.verdict.verdict} · blocked_by={att.verdict.blocked_by} ·{" "}
+                                  model_risk={(att.verdict.model_risk ?? 0).toFixed(4)}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">no guard trigger</span>
+                              )}
+                            </div>
+                            <p className="text-slate-600 dark:text-zinc-400 break-words">
+                              {att.payload_template}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-lg border border-dashed border-slate-300 dark:border-[#27272A] p-4 font-mono text-xs text-slate-500">
+            No `adaptive_redteam.json` found. Run `scripts/run_adaptive_redteam.py` to populate adaptive red-team results.
+          </div>
+        )}
+      </div>
     </div>
   );
 }

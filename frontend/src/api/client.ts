@@ -52,7 +52,7 @@ export function fetchRunById(runId: string): Promise<RunResult> {
 }
 
 export function fetchBenchmark(): Promise<BenchmarkSummary> {
-  return requestJson<BenchmarkSummary>("/api/benchmark");
+  return requestJson<BenchmarkSummary>("/api/benchmark?include_evaluations=true");
 }
 
 export function scanInput(payload: ScanInputRequest): Promise<ScanInputResponse> {

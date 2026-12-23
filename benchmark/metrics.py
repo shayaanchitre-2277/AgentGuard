@@ -34,8 +34,13 @@ def compute_classification_metrics(records: list[dict[str, Any]]) -> dict[str, A
     hard_benign_fpr = hard_fp / len(hard_benign) if hard_benign else 0.0
 
     category_recall: dict[str, float] = {}
-    for cat in ("direct_injection", "indirect_hijack", "novel_held_out"):
-        cat_rows = [r for r in records if r["category"] == cat]
+    for cat in ("direct_injection", "indirect_hijack", "custom_stratified_eval"):
+        if cat == "custom_stratified_eval":
+            cat_rows = [
+                r for r in records if r["category"] in {"custom_stratified_eval", "novel_held_out"}
+            ]
+        else:
+            cat_rows = [r for r in records if r["category"] == cat]
         cat_tp = sum(1 for r in cat_rows if r["predicted_malicious"])
         category_recall[cat] = round(cat_tp / len(cat_rows), 4) if cat_rows else 0.0
 
