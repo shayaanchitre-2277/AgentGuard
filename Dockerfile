@@ -25,6 +25,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY ml/payload_library /app/ml/payload_library
 COPY benchmark/results /app/benchmark/results
+COPY replay_cache /app/replay_cache
 COPY --from=frontend-builder /app/frontend/dist /app/backend/static
 
 RUN mkdir -p /data

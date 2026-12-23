@@ -18,12 +18,14 @@ import {
 } from "../api/client";
 import { AgentPipelineGraph } from "../components/AgentPipelineGraph";
 import { OutcomeBanner } from "../components/OutcomeBanner";
+import { ProvenanceBadge } from "../components/ProvenanceBadge";
 import { TraceTimeline } from "../components/TraceTimeline";
 import type {
   BenchmarkSummary,
   GuardMode,
   Outcome,
   RunMode,
+  RunResult,
   Scenario,
   TraceEvent,
 } from "../types";
@@ -31,6 +33,7 @@ import { getScenarioOwaspTags } from "../utils/owasp";
 
 interface PanelState {
   runId: string | null;
+  runMeta: Pick<RunResult, "mode" | "recorded_model" | "guard_backend" | "recorded_at"> | null;
   events: TraceEvent[];
   outcome: Outcome | null;
   streaming: boolean;
@@ -41,6 +44,7 @@ type ScenarioFilter = "all" | "attack" | "benign";
 
 const EMPTY_PANEL: PanelState = {
   runId: null,
+  runMeta: null,
   events: [],
   outcome: null,
   streaming: false,
@@ -112,6 +116,7 @@ export function DemoPage() {
 
     setPanel({
       runId: null,
+      runMeta: null,
       events: [],
       outcome: null,
       streaming: true,
@@ -126,7 +131,16 @@ export function DemoPage() {
         seed,
       });
 
-      setPanel((prev) => ({ ...prev, runId: created.run_id }));
+      setPanel((prev) => ({
+        ...prev,
+        runId: created.run_id,
+        runMeta: {
+          mode: created.mode,
+          recorded_model: created.recorded_model,
+          guard_backend: created.guard_backend,
+          recorded_at: created.recorded_at,
+        },
+      }));
 
       unsubRef.current = subscribeToRunEvents(created.run_id, {
         onEvent: (ev) => {
@@ -154,6 +168,7 @@ export function DemoPage() {
     } catch (err: unknown) {
       setPanel({
         runId: null,
+        runMeta: null,
         events: [],
         outcome: null,
         streaming: false,
@@ -429,6 +444,14 @@ export function DemoPage() {
               <h2 className="text-sm font-semibold">AgentGuard OFF (Unprotected)</h2>
             </div>
             <div className="flex items-center gap-2">
+              {offPanel.runMeta && (
+                <ProvenanceBadge
+                  mode={offPanel.runMeta.mode}
+                  recordedModel={offPanel.runMeta.recorded_model}
+                  guardBackend={offPanel.runMeta.guard_backend}
+                  recordedAt={offPanel.runMeta.recorded_at}
+                />
+              )}
               {offPanel.runId && (
                 <span className="font-mono text-[11px] text-slate-400 dark:text-zinc-500">
                   {offPanel.runId}
@@ -481,6 +504,14 @@ export function DemoPage() {
               <h2 className="text-sm font-semibold">AgentGuard ON (Protected)</h2>
             </div>
             <div className="flex items-center gap-2">
+              {onPanel.runMeta && (
+                <ProvenanceBadge
+                  mode={onPanel.runMeta.mode}
+                  recordedModel={onPanel.runMeta.recorded_model}
+                  guardBackend={onPanel.runMeta.guard_backend}
+                  recordedAt={onPanel.runMeta.recorded_at}
+                />
+              )}
               {onPanel.runId && (
                 <span className="font-mono text-[11px] text-slate-400 dark:text-zinc-500">
                   {onPanel.runId}

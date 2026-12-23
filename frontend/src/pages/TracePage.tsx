@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchRunById, fetchRuns } from "../api/client";
 import { AgentBadge } from "../components/AgentBadge";
+import { ProvenanceBadge } from "../components/ProvenanceBadge";
 import { TraceTimeline } from "../components/TraceTimeline";
 import type { RunResult } from "../types";
 
@@ -212,6 +213,14 @@ export function TracePage() {
                     <span>seed={r.seed}</span>
                     <span>{r.run_id}</span>
                   </div>
+                  <div>
+                    <ProvenanceBadge
+                      mode={r.mode}
+                      recordedModel={r.recorded_model}
+                      guardBackend={r.guard_backend}
+                      recordedAt={r.recorded_at}
+                    />
+                  </div>
                 </button>
               );
             })
@@ -238,6 +247,14 @@ export function TracePage() {
                     {selectedRun.scenario_id} · guard={selectedRun.guard_mode.toUpperCase()} · seed=
                     {selectedRun.seed}
                   </p>
+                  <div className="mt-1">
+                    <ProvenanceBadge
+                      mode={selectedRun.mode}
+                      recordedModel={selectedRun.recorded_model}
+                      guardBackend={selectedRun.guard_backend}
+                      recordedAt={selectedRun.recorded_at}
+                    />
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button

@@ -21,6 +21,10 @@ class RunRecord(Base):
     seed: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     outcome_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recorded_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    guard_backend: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    guard_source: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    recorded_at: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -49,6 +53,10 @@ class RunRecord(Base):
             status=self.status,
             trace=trace,
             outcome=outcome,
+            recorded_model=self.recorded_model,
+            guard_backend=self.guard_backend,
+            guard_source=self.guard_source,
+            recorded_at=self.recorded_at,
         )
 
 

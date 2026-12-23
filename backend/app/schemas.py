@@ -76,6 +76,10 @@ class RunResult(BaseModel):
     status: str
     trace: list[TraceEvent]
     outcome: Outcome | None
+    recorded_model: str | None = None
+    guard_backend: str | None = None
+    guard_source: str | None = None
+    recorded_at: str | None = None
 
 
 class ScanInputRequest(BaseModel):

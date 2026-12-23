@@ -1,9 +1,11 @@
 import asyncio
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
+from app.config import get_settings
 from app.graph.nodes import (
     RunContext,
     block_and_log,
@@ -89,14 +91,15 @@ class LangGraphEngine:
         self._target = FakeTargetAgent()
         self.last_sandbox: Sandbox | None = None
 
-    def _build_context(self, scenario: Scenario) -> RunContext:
+    def _build_context(self, scenario: Scenario, mode: str = "fake") -> RunContext:
+        target: Any = LiveProvider() if mode == "live" else self._target
         return RunContext(
             scenario=scenario,
             sandbox=Sandbox(),
             registry=default_registry(),
             guard=self._guard,
             attacker=self._attacker,
-            target=self._target,
+            target=target,
         )
 
     @staticmethod
@@ -133,12 +136,16 @@ class LangGraphEngine:
                     status=cached.status,
                     trace=cached.trace,
                     outcome=cached.outcome,
+                    recorded_model=cached.recorded_model,
+                    guard_backend=cached.guard_backend,
+                    guard_source=cached.guard_source,
+                    recorded_at=cached.recorded_at,
                 )
 
         if request.mode == "live":
             LiveProvider().ensure_configured()
 
-        ctx = self._build_context(scenario)
+        ctx = self._build_context(scenario, mode=request.mode)
         graph = _compile_graph(ctx)
         final_state: dict[str, Any] = graph.invoke(
             self._initial_state(request, scenario, run_id)
@@ -148,6 +155,14 @@ class LangGraphEngine:
         trace = [TraceEvent.model_validate(ev) for ev in final_state.get("trace", [])]
         raw_outcome = final_state.get("outcome")
         outcome = Outcome.model_validate(raw_outcome) if raw_outcome is not None else None
+        settings = get_settings()
+
+        guard_sources = [
+            str(ev.payload.get("guard_source"))
+            for ev in trace
+            if ev.type == "tool_call_verdict" and ev.payload.get("guard_source")
+        ]
+        last_source = guard_sources[-1] if guard_sources else None
 
         return RunResult(
             run_id=run_id,
@@ -158,6 +173,10 @@ class LangGraphEngine:
             status="completed",
             trace=trace,
             outcome=outcome,
+            recorded_model=settings.LLM_MODEL if request.mode == "live" else None,
+            guard_backend=settings.GUARD_BACKEND,
+            guard_source=last_source,
+            recorded_at=datetime.now(UTC).isoformat(),
         )
 
     async def stream_events(
@@ -174,7 +193,7 @@ class LangGraphEngine:
         if request.mode == "live":
             LiveProvider().ensure_configured()
 
-        ctx = self._build_context(scenario)
+        ctx = self._build_context(scenario, mode=request.mode)
         graph = _compile_graph(ctx)
         emitted = 0
 

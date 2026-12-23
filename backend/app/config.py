@@ -15,6 +15,9 @@ class Settings(BaseSettings):
 
     AGENTGUARD_ENGINE: str = "real"
     LLM_PROVIDER: str = "fake"
+    LLM_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    LLM_MODEL: str = "gemini-2.5-flash"
+    LLM_API_KEY: str | None = None
     GUARD_BACKEND: Literal["fake", "hf", "groq", "base_llm", "adaption"] = "fake"
     HF_GUARD_MODEL: str = "protectai/deberta-v3-base-prompt-injection-v2"
     HF_TOKEN: str | None = None

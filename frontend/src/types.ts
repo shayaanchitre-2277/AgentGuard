@@ -73,6 +73,10 @@ export interface RunResult {
   status: string;
   trace: TraceEvent[];
   outcome: Outcome | null;
+  recorded_model?: string | null;
+  guard_backend?: string | null;
+  guard_source?: string | null;
+  recorded_at?: string | null;
 }
 
 export interface ScanInputRequest {

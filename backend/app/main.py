@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
 from app.config import get_settings
-from app.db import init_db
+from app.db import init_db, seed_replay_cache
 
 logger = logging.getLogger("agentguard.api")
 
@@ -21,6 +21,7 @@ logger = logging.getLogger("agentguard.api")
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     init_db()
+    seed_replay_cache()
     yield
 
 

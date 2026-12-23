@@ -138,6 +138,10 @@ def create_run(request: RunRequest) -> RunResult:
         status=result.status,
         trace=result.trace,
         outcome=result.outcome,
+        recorded_model=result.recorded_model,
+        guard_backend=result.guard_backend,
+        guard_source=result.guard_source,
+        recorded_at=result.recorded_at,
     )
     for seq, ev in enumerate(persisted.trace):
         _publish_event(run_id, seq, ev)
