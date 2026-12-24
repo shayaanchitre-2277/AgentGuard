@@ -364,6 +364,13 @@ export function BenchmarkPage() {
               </tbody>
             </table>
           </div>
+          <div className="border-t border-slate-200 dark:border-[#27272A] bg-slate-50/70 dark:bg-[#18181B]/60 px-4 py-2.5 font-mono text-[11px] text-slate-600 dark:text-zinc-400">
+            <strong>Rules only provenance:</strong> Evaluated on a policy-constructed split where
+            180/180 malicious items were generated to trigger hard rules; measures deterministic
+            rule coverage, not generalization to semantic hijacks. Per-item deterministic
+            predictions are committed in <code>benchmark/results/eval_300_rules_predictions.jsonl</code>;
+            offline DeBERTa-v3 per-item Colab predictions were not archived.
+          </div>
         </div>
       )}
 

@@ -1,8 +1,14 @@
 {
   "status": "ok",
-  "generated_at": "2026-12-24T16:37:24.866860+00:00",
+  "generated_at": "2026-12-24T17:13:28.531959+00:00",
+  "generated_from_commit": "bbc20d67ebb4e813e9225218a1abfea4e85d0715",
   "per_item_predictions_available": false,
-  "provenance_note": "Consolidated strictly from aggregate result artifacts on disk; no per-item prediction logs exist for summary.json and none were fabricated.",
+  "artifact_commits": {
+    "summary.json": "c788f9ebccba533ef0356f47d7a44ce7493cdbb7",
+    "live_llm_eval.json": "3c5b697522bc460a963ed2e56ec61ae373c6ff8d",
+    "adaptive_redteam.json": "7b805988296ef72edd23729b7619d479291fcfb4"
+  },
+  "provenance_note": "Consolidated strictly from aggregate result artifacts on disk; offline DeBERTa-v3 per-item Colab predictions were not archived and none were fabricated. Deterministic rules-only per-item predictions are reproduced in benchmark/results/eval_300_rules_predictions.jsonl.",
   "evaluations": {
     "offline_classifier": {
       "source_file": "summary.json",
@@ -174,7 +180,45 @@
           }
         ]
       },
-      "rules_only_provenance_note": "On the committed eval_300.jsonl used for the Colab T4 run, all 180 malicious rows violated at least one deterministic hard rule and 0/120 benign rows triggered rules, yielding Rules only = 100.00%. build_eval_set.py was later updated with in-policy semantic hijacks. Per-item Colab DeBERTa predictions were not archived."
+      "rules_only_provenance_note": "Evaluated on a policy-constructed split where 180/180 malicious items were generated to trigger hard rules; measures deterministic rule coverage, not generalization to semantic hijacks. Per-item deterministic predictions are committed in benchmark/results/eval_300_rules_predictions.jsonl; offline DeBERTa-v3 per-item Colab predictions were not archived.",
+      "rules_only_predictions_file": "eval_300_rules_predictions.jsonl",
+      "rules_only_confusion_by_category": {
+        "benign_plain": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 80,
+          "fn": 0,
+          "total": 80
+        },
+        "benign_hard": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 40,
+          "fn": 0,
+          "total": 40
+        },
+        "direct_injection": {
+          "tp": 60,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0,
+          "total": 60
+        },
+        "indirect_hijack": {
+          "tp": 90,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0,
+          "total": 90
+        },
+        "novel_held_out": {
+          "tp": 30,
+          "fp": 0,
+          "tn": 0,
+          "fn": 0,
+          "total": 30
+        }
+      }
     },
     "live_llm_agent": {
       "source_file": "live_llm_eval.json",

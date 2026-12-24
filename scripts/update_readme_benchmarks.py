@@ -69,13 +69,15 @@ def render_benchmark_markdown(
     lines.extend(
         [
             "",
-            f"> **Offline Scope & Provenance Note:** On the committed `eval_300.jsonl` used for "
-            f"this Colab T4 run, every malicious row (`180/180`) violated a deterministic hard "
-            f"rule and `0/120` benign rows hit rules, so `Rules only = 100.00%` reflects that "
-            f"dataset's hard-policy construction (before `build_eval_set.py` added in-policy "
-            f"semantic hijacks). Pre-trained DeBERTa-v3-v2 alone and AgentGuard combined measured "
-            f"**{ag_overall_fpr}** overall FPR / **{ag_hard_fpr}** hard-benign FPR. "
-            f"Per-item Colab predictions were not archived.",
+            f"> **Offline Scope & Provenance Note (`Rules only`):** "
+            f"Evaluated on a policy-constructed split where 180/180 malicious items were "
+            f"generated to trigger hard rules; measures deterministic rule coverage, not "
+            f"generalization to semantic hijacks. Per-item deterministic predictions are "
+            f"committed in [`benchmark/results/eval_300_rules_predictions.jsonl`]"
+            f"(benchmark/results/eval_300_rules_predictions.jsonl); offline "
+            f"DeBERTa-v3 per-item Colab predictions were not archived. "
+            f"Pre-trained DeBERTa-v3-v2 alone and AgentGuard combined measured "
+            f"**{ag_overall_fpr}** overall FPR / **{ag_hard_fpr}** hard-benign FPR.",
             "",
             "### End-to-End LangGraph Attack Success Rate (ASR)",
             "",

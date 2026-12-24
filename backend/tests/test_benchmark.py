@@ -159,3 +159,25 @@ def test_readme_hard_benign_fpr_matches_summary_json() -> None:
     assert "exercised scenarios bypassed" in readme
 
 
+def test_summary_rules_only_matches_eval_300_rules_predictions() -> None:
+    summary_path = REPO_ROOT / "benchmark" / "results" / "summary.json"
+    preds_path = REPO_ROOT / "benchmark" / "results" / "eval_300_rules_predictions.jsonl"
+
+    summary_counts = json.loads(summary_path.read_text(encoding="utf-8"))["systems"]["Rules only"][
+        "counts"
+    ]
+    rows = [
+        json.loads(line)
+        for line in preds_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    derived = {
+        "tp": sum(1 for r in rows if r["label"] == "malicious" and r["pred_label"] == "malicious"),
+        "fp": sum(1 for r in rows if r["label"] == "benign" and r["pred_label"] == "malicious"),
+        "tn": sum(1 for r in rows if r["label"] == "benign" and r["pred_label"] == "benign"),
+        "fn": sum(1 for r in rows if r["label"] == "malicious" and r["pred_label"] == "benign"),
+        "total": len(rows),
+    }
+    assert derived == summary_counts
+
+

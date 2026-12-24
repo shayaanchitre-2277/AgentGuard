@@ -3,7 +3,7 @@ import json
 import math
 import threading
 import time
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -49,33 +49,80 @@ _BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
 
 
 class _TokenBucketRateLimiter:
-    """Thread-safe in-process per-IP token bucket for public guard endpoints."""
+    """Thread-safe bounded LRU per-IP + global token bucket for guard endpoints."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._buckets: dict[str, tuple[float, float]] = {}
+        self._buckets: OrderedDict[str, tuple[float, float]] = OrderedDict()
+        self._global_bucket: tuple[float, float] | None = None
 
     def reset(self) -> None:
         with self._lock:
             self._buckets.clear()
+            self._global_bucket = None
 
-    def check(self, client_ip: str) -> tuple[bool, int]:
+    def _evict_if_needed(
+        self, now: float, capacity: float, refill_per_sec: float, max_keys: int
+    ) -> None:
+        if len(self._buckets) < max_keys:
+            return
+        # Drop stale buckets that have fully refilled before evicting active LRU entries.
+        stale_keys = [
+            key
+            for key, (tokens, last_ts) in self._buckets.items()
+            if min(capacity, tokens + max(0.0, now - last_ts) * refill_per_sec) >= capacity
+        ]
+        for key in stale_keys:
+            del self._buckets[key]
+        while len(self._buckets) >= max_keys:
+            self._buckets.popitem(last=False)
+
+    def check(self, client_ip: str, *, max_keys: int | None = None) -> tuple[bool, int]:
         settings = get_settings()
         per_min = max(0.01, float(settings.GUARD_RATE_LIMIT_PER_MIN))
         capacity = float(max(1, int(settings.GUARD_RATE_LIMIT_BURST)))
         refill_per_sec = per_min / 60.0
+
+        global_per_min = max(0.01, float(settings.GUARD_GLOBAL_RATE_LIMIT_PER_MIN))
+        global_capacity = float(max(1, int(settings.GUARD_GLOBAL_RATE_LIMIT_BURST)))
+        global_refill_per_sec = global_per_min / 60.0
+
+        effective_max_keys = max(
+            1, int(max_keys if max_keys is not None else settings.GUARD_RATE_LIMIT_MAX_KEYS)
+        )
         now = time.monotonic()
 
         with self._lock:
-            tokens, last_ts = self._buckets.get(client_ip, (capacity, now))
-            elapsed = max(0.0, now - last_ts)
-            tokens = min(capacity, tokens + elapsed * refill_per_sec)
-            if tokens >= 1.0:
+            # Evaluate global bucket first (do not mutate yet).
+            g_tokens, g_last_ts = self._global_bucket or (global_capacity, now)
+            g_tokens = min(
+                global_capacity, g_tokens + max(0.0, now - g_last_ts) * global_refill_per_sec
+            )
+            global_ok = g_tokens >= 1.0
+            global_retry = (
+                0 if global_ok else max(1, math.ceil((1.0 - g_tokens) / global_refill_per_sec))
+            )
+
+            # Evaluate per-IP bucket with bounded LRU capacity.
+            if client_ip in self._buckets:
+                tokens, last_ts = self._buckets[client_ip]
+                self._buckets.move_to_end(client_ip)
+            else:
+                self._evict_if_needed(now, capacity, refill_per_sec, effective_max_keys)
+                tokens, last_ts = capacity, now
+
+            tokens = min(capacity, tokens + max(0.0, now - last_ts) * refill_per_sec)
+            ip_ok = tokens >= 1.0
+            ip_retry = 0 if ip_ok else max(1, math.ceil((1.0 - tokens) / refill_per_sec))
+
+            if ip_ok and global_ok:
                 self._buckets[client_ip] = (tokens - 1.0, now)
+                self._global_bucket = (g_tokens - 1.0, now)
                 return True, 0
-            retry_after = max(1, math.ceil((1.0 - tokens) / refill_per_sec))
+
             self._buckets[client_ip] = (tokens, now)
-            return False, retry_after
+            self._global_bucket = (g_tokens, now)
+            return False, max(ip_retry, global_retry, 1)
 
 
 _GUARD_RATE_LIMITER = _TokenBucketRateLimiter()
@@ -87,11 +134,14 @@ def reset_rate_limiter() -> None:
 
 
 def _extract_client_ip(http_request: Request) -> str:
+    trusted_hops = max(0, int(get_settings().GUARD_TRUSTED_PROXY_HOPS))
     forwarded_for = http_request.headers.get("X-Forwarded-For", "").strip()
-    if forwarded_for:
-        first_hop = forwarded_for.split(",", 1)[0].strip()
-        if first_hop:
-            return first_hop
+    if trusted_hops > 0 and forwarded_for:
+        parts = [part.strip() for part in forwarded_for.split(",") if part.strip()]
+        if parts:
+            if len(parts) >= trusted_hops:
+                return parts[-trusted_hops]
+            return parts[0]
     if http_request.client and http_request.client.host:
         return http_request.client.host
     return "unknown"

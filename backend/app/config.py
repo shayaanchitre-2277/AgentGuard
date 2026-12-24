@@ -28,7 +28,11 @@ class Settings(BaseSettings):
     T_BLOCK: float = 0.75
     T_QUAR: float = 0.55
     GUARD_RATE_LIMIT_PER_MIN: float = 10.0
-    GUARD_RATE_LIMIT_BURST: int = 20
+    GUARD_RATE_LIMIT_BURST: int = 10
+    GUARD_RATE_LIMIT_MAX_KEYS: int = 5000
+    GUARD_GLOBAL_RATE_LIMIT_PER_MIN: float = 60.0
+    GUARD_GLOBAL_RATE_LIMIT_BURST: int = 30
+    GUARD_TRUSTED_PROXY_HOPS: int = 1
     DATABASE_URL: str = "sqlite:///./agentguard.db"
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

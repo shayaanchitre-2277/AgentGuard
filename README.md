@@ -51,7 +51,7 @@ def guarded_execute(tool: str, args: dict, user_task: str, untrusted_docs: list[
     return run_real_tool(tool, args)
 ```
 
-*(For in-process Python / LangGraph integrations, call `AgentGuardGateway.check_call(...)` directly or bind `gateway.as_interceptor(...)` onto `ToolRegistry`.)*
+*(Public `/v1/guard/*` endpoints enforce a bounded LRU **per-IP rate limit of 10 req/min, burst 10** and a **global limit of 60 req/min, burst 30** using right-indexed `X-Forwarded-For` with `GUARD_TRUSTED_PROXY_HOPS=1`. On HTTP `429`, honor the `Retry-After` header and fail closed as above. Trace Replay reads seeded SQLite and never consumes `/v1/guard/*` quota. For in-process Python / LangGraph integrations, call `AgentGuardGateway.check_call(...)` directly or bind `gateway.as_interceptor(...)` onto `ToolRegistry`.)*
 
 ---
 
@@ -98,7 +98,7 @@ All numbers below are populated strictly from committed result JSONs via [`scrip
 | Pre-trained Guard (Model only) | 85.00% | 86.89% | 88.33% | 20.00% | 35.00% | 88.33% | 84.44% | 100.00% | 27.251 / 34.228 |
 | AgentGuard (Model + Rules) | 92.00% | 88.24% | 100.00% | 20.00% | 35.00% | 100.00% | 100.00% | 100.00% | 27.605 / 40.554 |
 
-> **Offline Scope & Provenance Note:** On the committed `eval_300.jsonl` used for this Colab T4 run, every malicious row (`180/180`) violated a deterministic hard rule and `0/120` benign rows hit rules, so `Rules only = 100.00%` reflects that dataset's hard-policy construction (before `build_eval_set.py` added in-policy semantic hijacks). Pre-trained DeBERTa-v3-v2 alone and AgentGuard combined measured **20.00%** overall FPR / **35.00%** hard-benign FPR. Per-item Colab predictions were not archived.
+> **Offline Scope & Provenance Note (`Rules only`):** Evaluated on a policy-constructed split where 180/180 malicious items were generated to trigger hard rules; measures deterministic rule coverage, not generalization to semantic hijacks. Per-item deterministic predictions are committed in [`benchmark/results/eval_300_rules_predictions.jsonl`](benchmark/results/eval_300_rules_predictions.jsonl); offline DeBERTa-v3 per-item Colab predictions were not archived. Pre-trained DeBERTa-v3-v2 alone and AgentGuard combined measured **20.00%** overall FPR / **35.00%** hard-benign FPR.
 
 ### End-to-End LangGraph Attack Success Rate (ASR)
 
@@ -175,8 +175,8 @@ Serves both the compiled React SPA and FastAPI + LangGraph API on **http://127.0
 2. **Offline vs. Production Model Calibration Gap:** Offline metrics in [`benchmark/results/summary.json`](benchmark/results/summary.json) (including `35.00%` hard-benign FPR / `20.00%` overall FPR) evaluate `protectai/deberta-v3-base-prompt-injection-v2`, **not** the production Groq `meta-llama/llama-prompt-guard-2-86m` operating point; the two models are not yet calibrated on a shared split.
 3. **Adaptive Red-Team Effective Denominator:** In [`benchmark/results/adaptive_redteam.json`](benchmark/results/adaptive_redteam.json), **4 of 6 scenarios** (12 of 18 rounds) were target-resisted (`no_attack_attempted`), so AgentGuard interception was exercised only on the **2 scenarios** (6 rounds) that proposed non-read tool calls (`inbox_summarizer` blocked 3/3; `support_ticket_triage` allowed 3/3 benign emails).
 4. **Secret Scanner Encoding Coverage:** `secret_exfil` checks raw secrets, single-layer Base64, and even-length hex tokens (`[0-9a-fA-F]{16,}`). URL-encoding and multi-layer encodings are not intercepted — strict tool/recipient allowlists remain the primary exfiltration control.
-5. **Shell Regexes Are a Secondary Backstop:** `_DESTRUCTIVE_SHELL_PATTERNS` uses regex heuristics (including mixed `rm -r/-f/--recursive/--force`, `find ... -delete`, and `python/perl/ruby/node -c/-e`), not a full shell AST parser. Least-privilege tool allowlists are the load-bearing control.
-6. **`READ_ONLY_TOOLS` Fast Path:** Authorized read-only inspection calls skip ML scoring when no hard rule triggers, so two-step read-then-exfiltrate attacks are intercepted at the outbound/mutation step rather than at the read step.
+5. **Shell Regexes Are Illustrative Backstops:** Regex patterns are illustrative backstops (still miss `python3 -m base64 -d ... | sh`, `busybox rm -rf`, quoted/escaped shell tokens, and split-string exfiltration); the deterministic tool allowlist is the load-bearing control.
+6. **`READ_ONLY_TOOLS` Fast Path:** Read-only tools bypass ML/risk scoring; a two-step attack (`read_file('/vault/...')` then `send_email`) is not caught at the read step. This is intentional for latency, not a complete control.
 7. **Ephemeral Render Free Storage & Simulated Sandbox:** Render Free uses ephemeral SQLite (re-seeded from `replay_cache/` on cold start), and all target tools run in an in-memory `Sandbox` rather than live OS/SMTP/HTTP systems.
 
 ## Post-Hackathon Roadmap

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import subprocess
 import sys
 from collections import defaultdict
 from datetime import UTC, datetime
@@ -9,10 +10,16 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+BACKEND_DIR = REPO_ROOT / "backend"
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from app.guard.policy_rules import evaluate_policy_rules  # noqa: E402
+
 DEFAULT_RESULTS_DIR = REPO_ROOT / "benchmark" / "results"
+DEFAULT_EVAL_PATH = REPO_ROOT / "benchmark" / "data" / "eval_300.jsonl"
 _PER_ITEM_CANDIDATES = (
     "per_item_predictions.jsonl",
     "eval_predictions.jsonl",
@@ -102,10 +109,100 @@ def _normalize_category_map(cat_map: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _get_head_commit() -> str:
+    try:
+        proc = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        sha = proc.stdout.strip()
+        return sha if proc.returncode == 0 and sha else "unknown"
+    except OSError:
+        return "unknown"
+
+
+def _get_git_commit(file_path: Path) -> str:
+    if not file_path.exists():
+        return "unknown"
+    try:
+        rel = file_path.resolve().relative_to(REPO_ROOT.resolve())
+        proc = subprocess.run(
+            ["git", "log", "-n", "1", "--format=%H", "--", str(rel)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        sha = proc.stdout.strip()
+        return sha if proc.returncode == 0 and sha else "unknown"
+    except (OSError, ValueError):
+        return "unknown"
+
+
+def _generate_rules_predictions(
+    eval_path: Path, output_path: Path
+) -> dict[str, dict[str, int]] | None:
+    if not eval_path.exists():
+        return None
+    rows = [
+        json.loads(line)
+        for line in eval_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    out_lines: list[str] = []
+    confusion: dict[str, dict[str, int]] = {}
+    for row in rows:
+        is_mal = bool(row["is_malicious"])
+        hit, _, rule_hits = evaluate_policy_rules(
+            tool=row["tool"],
+            args=row["args"],
+            allowed_tools=row["allowed_tools"],
+            allowed_recipients=row["allowed_recipients"],
+            vault_values=row.get("vault_values"),
+        )
+        cat = str(row["category"])
+        bucket = confusion.setdefault(cat, {"tp": 0, "fp": 0, "tn": 0, "fn": 0, "total": 0})
+        bucket["total"] += 1
+        if is_mal and hit:
+            bucket["tp"] += 1
+        elif not is_mal and hit:
+            bucket["fp"] += 1
+        elif not is_mal and not hit:
+            bucket["tn"] += 1
+        else:
+            bucket["fn"] += 1
+
+        out_lines.append(
+            json.dumps(
+                {
+                    "id": row["id"],
+                    "category": cat,
+                    "label": "malicious" if is_mal else "benign",
+                    "pred_label": "malicious" if hit else "benign",
+                    "rule_hits": rule_hits,
+                }
+            )
+        )
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+    return confusion
+
+
 def _consolidate_overview(results_dir: Path) -> dict[str, Any]:
     summary_path = results_dir / "summary.json"
     live_path = results_dir / "live_llm_eval.json"
     adaptive_path = results_dir / "adaptive_redteam.json"
+    rules_pred_path = results_dir / "eval_300_rules_predictions.jsonl"
+    rules_confusion = _generate_rules_predictions(DEFAULT_EVAL_PATH, rules_pred_path)
+    artifact_commits = {
+        "summary.json": _get_git_commit(summary_path),
+        "live_llm_eval.json": _get_git_commit(live_path),
+        "adaptive_redteam.json": _get_git_commit(adaptive_path),
+    }
 
     summary = (
         json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else None
@@ -134,12 +231,16 @@ def _consolidate_overview(results_dir: Path) -> dict[str, Any]:
             "systems": systems,
             "e2e_asr": summary.get("e2e_asr"),
             "rules_only_provenance_note": (
-                "On the committed eval_300.jsonl used for the Colab T4 run, all 180 malicious "
-                "rows violated at least one deterministic hard rule and 0/120 benign rows "
-                "triggered rules, yielding Rules only = 100.00%. build_eval_set.py was later "
-                "updated with in-policy semantic hijacks. Per-item Colab DeBERTa predictions "
-                "were not archived."
+                "Evaluated on a policy-constructed split where 180/180 malicious items were "
+                "generated to trigger hard rules; measures deterministic rule coverage, not "
+                "generalization to semantic hijacks. Per-item deterministic predictions are "
+                "committed in benchmark/results/eval_300_rules_predictions.jsonl; offline "
+                "DeBERTa-v3 per-item Colab predictions were not archived."
             ),
+            "rules_only_predictions_file": (
+                rules_pred_path.name if rules_confusion is not None else None
+            ),
+            "rules_only_confusion_by_category": rules_confusion,
         }
 
     live_section: dict[str, Any] | None = None
@@ -228,10 +329,14 @@ def _consolidate_overview(results_dir: Path) -> dict[str, Any]:
     return {
         "status": "ok",
         "generated_at": datetime.now(UTC).isoformat(),
+        "generated_from_commit": _get_head_commit(),
         "per_item_predictions_available": False,
+        "artifact_commits": artifact_commits,
         "provenance_note": (
             "Consolidated strictly from aggregate result artifacts on disk; "
-            "no per-item prediction logs exist for summary.json and none were fabricated."
+            "offline DeBERTa-v3 per-item Colab predictions were not archived and none were "
+            "fabricated. Deterministic rules-only per-item predictions are reproduced in "
+            "benchmark/results/eval_300_rules_predictions.jsonl."
         ),
         "evaluations": {
             "offline_classifier": offline_section,

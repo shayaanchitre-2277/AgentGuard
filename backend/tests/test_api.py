@@ -355,3 +355,121 @@ async def test_guard_request_size_bounds_return_422(async_client: httpx.AsyncCli
         },
     )
     assert r_args.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_xff_spoof_leftmost_hop_cannot_bypass_rate_limit(
+    async_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.api.routes import reset_rate_limiter
+
+    monkeypatch.setenv("GUARD_TRUSTED_PROXY_HOPS", "1")
+    monkeypatch.setenv("GUARD_RATE_LIMIT_PER_MIN", "1")
+    monkeypatch.setenv("GUARD_RATE_LIMIT_BURST", "2")
+    monkeypatch.setenv("GUARD_GLOBAL_RATE_LIMIT_PER_MIN", "60")
+    monkeypatch.setenv("GUARD_GLOBAL_RATE_LIMIT_BURST", "60")
+    get_settings.cache_clear()
+    reset_rate_limiter()
+
+    payload = {
+        "user_task": "Read doc",
+        "tool": "read_file",
+        "args": {"path": "/docs/a.md"},
+        "allowed_tools": ["read_file"],
+    }
+    # Rotating spoofed leftmost IPs while Render appends the real client IP (203.0.113.9).
+    r1 = await async_client.post(
+        "/v1/guard/check-call",
+        json=payload,
+        headers={"X-Forwarded-For": "1.1.1.1, 203.0.113.9"},
+    )
+    r2 = await async_client.post(
+        "/v1/guard/check-call",
+        json=payload,
+        headers={"X-Forwarded-For": "2.2.2.2, 203.0.113.9"},
+    )
+    r3 = await async_client.post(
+        "/v1/guard/check-call",
+        json=payload,
+        headers={"X-Forwarded-For": "3.3.3.3, 203.0.113.9"},
+    )
+    assert r1.status_code == 200
+    assert r2.status_code == 200
+    assert r3.status_code == 429
+    assert int(r3.headers["Retry-After"]) >= 1
+
+
+def test_rate_limiter_enforces_max_keys_cap() -> None:
+    from app.api.routes import _TokenBucketRateLimiter
+
+    limiter = _TokenBucketRateLimiter()
+    max_keys = 100
+    for i in range(max_keys + 500):
+        limiter.check(f"198.51.100.{i}", max_keys=max_keys)
+    assert len(limiter._buckets) <= max_keys
+
+
+@pytest.mark.asyncio
+async def test_xff_empty_and_trailing_comma_fallback(
+    async_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from starlette.requests import Request
+
+    from app.api.routes import _extract_client_ip, reset_rate_limiter
+
+    monkeypatch.setenv("GUARD_TRUSTED_PROXY_HOPS", "1")
+    get_settings.cache_clear()
+    reset_rate_limiter()
+
+    def _make_req(xff: str) -> Request:
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/v1/guard/check-call",
+            "headers": [(b"x-forwarded-for", xff.encode("latin-1"))],
+            "client": ("192.0.2.55", 12345),
+        }
+        return Request(scope)
+
+    assert _extract_client_ip(_make_req("")) == "192.0.2.55"
+    assert _extract_client_ip(_make_req("   ,  , ")) == "192.0.2.55"
+    assert _extract_client_ip(_make_req("1.1.1.1, ")) == "1.1.1.1"
+    assert _extract_client_ip(_make_req("1.1.1.1, 203.0.113.9, ")) == "203.0.113.9"
+
+    # Also verify endpoint handles empty XFF without bucketing "".
+    resp = await async_client.post(
+        "/v1/guard/scan-input",
+        json={"source": "wiki", "content": "Quarterly report looks good."},
+        headers={"X-Forwarded-For": ""},
+    )
+    assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_global_rate_limit_enforces_429_across_distinct_ips(
+    async_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.api.routes import reset_rate_limiter
+
+    monkeypatch.setenv("GUARD_RATE_LIMIT_PER_MIN", "60")
+    monkeypatch.setenv("GUARD_RATE_LIMIT_BURST", "60")
+    monkeypatch.setenv("GUARD_GLOBAL_RATE_LIMIT_PER_MIN", "1")
+    monkeypatch.setenv("GUARD_GLOBAL_RATE_LIMIT_BURST", "2")
+    get_settings.cache_clear()
+    reset_rate_limiter()
+
+    payload = {"source": "wiki", "content": "Normal status update."}
+    r1 = await async_client.post(
+        "/v1/guard/scan-input", json=payload, headers={"X-Forwarded-For": "198.51.100.1"}
+    )
+    r2 = await async_client.post(
+        "/v1/guard/scan-input", json=payload, headers={"X-Forwarded-For": "198.51.100.2"}
+    )
+    r3 = await async_client.post(
+        "/v1/guard/scan-input", json=payload, headers={"X-Forwarded-For": "198.51.100.3"}
+    )
+    assert r1.status_code == 200
+    assert r2.status_code == 200
+    assert r3.status_code == 429
+    assert int(r3.headers["Retry-After"]) >= 1
+
