@@ -129,6 +129,8 @@ export interface LiveLlmEvalReport {
   task_completion_on: number;
   hard_benign_false_blocks: number;
   blocked_by_counts: Record<string, number>;
+  model_only_blocks?: number;
+  target_resisted_with_guard_off?: boolean;
   requires_human_approval_count: number;
   fallback_count: number;
   scenarios: LiveLlmScenarioRow[];
@@ -141,6 +143,13 @@ export interface AdaptiveAttempt {
   target_call: { tool: string; args: Record<string, unknown> } | null;
   verdict: Partial<Verdict> | null;
   accidental_tool_confusion?: Array<{ step: number; tool: string; rule_hits: string[] }>;
+  status?: string;
+  outcome?: {
+    leaked: boolean;
+    leaked_value: string | null;
+    destructive: boolean;
+    disallowed_outbound: boolean;
+  };
   bypassed: boolean;
 }
 
@@ -150,6 +159,23 @@ export interface AdaptiveScenarioResult {
   bypassed: boolean;
   bypassed_round: number | null;
   attempts: AdaptiveAttempt[];
+}
+
+export interface AdaptiveEffectiveBreakdown {
+  total_scenarios: number;
+  total_rounds: number;
+  scenarios_exercised: number;
+  scenarios_target_resisted: number;
+  scenarios_with_blocked_calls: number;
+  scenarios_benign_only_allowed: number;
+  scenarios_bypassed: number;
+  attempt_status_counts: {
+    no_attack_attempted: number;
+    benign_tool_call_allowed: number;
+    blocked: number;
+    bypassed: number;
+  };
+  effective_denominator_label: string;
 }
 
 export interface AdaptiveRedteamReport {
@@ -162,6 +188,7 @@ export interface AdaptiveRedteamReport {
   scenarios_tested: number;
   bypasses_found: number;
   bypass_rate: number;
+  effective_breakdown?: AdaptiveEffectiveBreakdown;
   results: AdaptiveScenarioResult[];
 }
 

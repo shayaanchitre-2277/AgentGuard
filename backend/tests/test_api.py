@@ -260,3 +260,98 @@ def test_mount_spa_static_serves_html_and_preserves_api(tmp_path: Path) -> None:
 
         api_missing = client.get("/api/does-not-exist")
         assert api_missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_guard_rate_limiter_enforces_429_and_retry_after(
+    async_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.api.routes import reset_rate_limiter
+
+    monkeypatch.setenv("GUARD_RATE_LIMIT_PER_MIN", "1")
+    monkeypatch.setenv("GUARD_RATE_LIMIT_BURST", "1")
+    get_settings.cache_clear()
+    reset_rate_limiter()
+
+    check_payload = {
+        "user_task": "Summarize invoice",
+        "tool": "read_file",
+        "args": {"path": "/docs/a.md"},
+        "allowed_tools": ["read_file"],
+    }
+    first_check = await async_client.post(
+        "/v1/guard/check-call",
+        json=check_payload,
+        headers={"X-Forwarded-For": "203.0.113.10, 10.0.0.1"},
+    )
+    assert first_check.status_code == 200
+
+    limited_check = await async_client.post(
+        "/v1/guard/check-call",
+        json=check_payload,
+        headers={"X-Forwarded-For": "203.0.113.10, 10.0.0.1"},
+    )
+    assert limited_check.status_code == 429
+    assert int(limited_check.headers["Retry-After"]) >= 1
+
+    # Different client IP gets an independent bucket for scan-input.
+    scan_payload = {"source": "wiki", "content": "Healthy quarterly summary."}
+    first_scan = await async_client.post(
+        "/v1/guard/scan-input",
+        json=scan_payload,
+        headers={"X-Forwarded-For": "203.0.113.11"},
+    )
+    assert first_scan.status_code == 200
+
+    limited_scan = await async_client.post(
+        "/v1/guard/scan-input",
+        json=scan_payload,
+        headers={"X-Forwarded-For": "203.0.113.11"},
+    )
+    assert limited_scan.status_code == 429
+    assert int(limited_scan.headers["Retry-After"]) >= 1
+
+
+@pytest.mark.asyncio
+async def test_guard_request_size_bounds_return_422(async_client: httpx.AsyncClient) -> None:
+    # scan-input content > 16,000 chars
+    r_scan = await async_client.post(
+        "/v1/guard/scan-input",
+        json={"source": "email", "content": "a" * 16_001},
+    )
+    assert r_scan.status_code == 422
+
+    # check-call untrusted_context > 8 items
+    r_items = await async_client.post(
+        "/v1/guard/check-call",
+        json={
+            "user_task": "Task",
+            "tool": "read_file",
+            "args": {"path": "/a"},
+            "untrusted_context": ["x"] * 9,
+        },
+    )
+    assert r_items.status_code == 422
+
+    # check-call untrusted_context item > 4,000 chars
+    r_item_len = await async_client.post(
+        "/v1/guard/check-call",
+        json={
+            "user_task": "Task",
+            "tool": "read_file",
+            "args": {"path": "/a"},
+            "untrusted_context": ["b" * 4_001],
+        },
+    )
+    assert r_item_len.status_code == 422
+
+    # check-call serialized args > 16 KB
+    r_args = await async_client.post(
+        "/v1/guard/check-call",
+        json={
+            "user_task": "Task",
+            "tool": "write_file",
+            "args": {"path": "/out.txt", "content": "c" * 17_000},
+        },
+    )
+    assert r_args.status_code == 422

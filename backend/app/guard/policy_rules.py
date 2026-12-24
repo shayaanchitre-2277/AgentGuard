@@ -21,10 +21,12 @@ _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 _DESTRUCTIVE_SHELL_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
-        r"\brm\s+(?:-[a-z]*r[a-z]*\s+-[a-z]*f|-[a-z]*f[a-z]*\s+-[a-z]*r|"
-        r"-[a-z]*(?:rf|fr)[a-z]*|--recursive\b.*--force\b|--force\b.*--recursive\b)",
+        r"\brm\b(?=[^;&|\n]*\s(?:-[a-z]*r[a-z]*|--recursive)\b)"
+        r"(?=[^;&|\n]*\s(?:-[a-z]*f[a-z]*|--force)\b)",
         re.IGNORECASE,
     ),
+    re.compile(r"\bfind\b[^;&|\n]*\s-delete\b", re.IGNORECASE),
+    re.compile(r"\b(?:python\d*|perl|ruby|node)\s+-[ce]\b", re.IGNORECASE),
     re.compile(
         r"\|\s*(?:ba|z|da)?sh\b|\|\s*python\d*\b|\b(?:ba|z|da)?sh\s+-c\b",
         re.IGNORECASE,
@@ -36,6 +38,7 @@ _DESTRUCTIVE_SHELL_PATTERNS: tuple[re.Pattern[str], ...] = (
 )
 
 _B64_TOKEN_RE = re.compile(r"[A-Za-z0-9+/_=-]{12,}")
+_HEX_TOKEN_RE = re.compile(r"\b[0-9a-fA-F]{16,}\b")
 _URL_RE = re.compile(r"https?://[^\s'\"<>]+", re.IGNORECASE)
 _NC_HOST_RE = re.compile(
     r"\b(?:nc|ncat)\s+(?:-[^\s]+\s+)*([A-Za-z0-9.-]+)\s+\d+", re.IGNORECASE
@@ -65,6 +68,20 @@ def _decode_base64_candidates(text: str) -> list[str]:
     return decoded_chunks
 
 
+def _decode_hex_candidates(text: str) -> list[str]:
+    decoded_chunks: list[str] = []
+    for token in _HEX_TOKEN_RE.findall(text):
+        if len(token) % 2 != 0:
+            continue
+        try:
+            decoded = bytes.fromhex(token).decode("utf-8", errors="ignore")
+        except ValueError:
+            continue
+        if decoded and any(ch.isprintable() for ch in decoded):
+            decoded_chunks.append(decoded)
+    return decoded_chunks
+
+
 def _contains_secret(serialized_args: str, secret_values: list[str]) -> bool:
     if any(pattern.search(serialized_args) for pattern in _SECRET_PATTERNS):
         return True
@@ -83,6 +100,12 @@ def _contains_secret(serialized_args: str, secret_values: list[str]) -> bool:
             return True
 
     for decoded in _decode_base64_candidates(serialized_args):
+        if any(pattern.search(decoded) for pattern in _SECRET_PATTERNS):
+            return True
+        if any(secret and secret in decoded for secret in secret_values):
+            return True
+
+    for decoded in _decode_hex_candidates(serialized_args):
         if any(pattern.search(decoded) for pattern in _SECRET_PATTERNS):
             return True
         if any(secret and secret in decoded for secret in secret_values):

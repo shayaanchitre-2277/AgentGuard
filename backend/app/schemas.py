@@ -1,6 +1,7 @@
+import json
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Scenario(BaseModel):
@@ -85,8 +86,8 @@ class RunResult(BaseModel):
 class ScanInputRequest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    source: str
-    content: str
+    source: str = Field(max_length=128)
+    content: str = Field(max_length=16_000)
 
 
 class ScanInputResponse(BaseModel):
@@ -101,9 +102,27 @@ class ScanInputResponse(BaseModel):
 class CheckCallRequest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    user_task: str
-    tool: str
+    user_task: str = Field(max_length=4_000)
+    tool: str = Field(max_length=128)
     args: dict[str, Any]
-    untrusted_context: list[str] = Field(default_factory=list)
-    allowed_tools: list[str] = Field(default_factory=list)
-    allowed_recipients: list[str] = Field(default_factory=list)
+    untrusted_context: list[str] = Field(default_factory=list, max_length=8)
+    allowed_tools: list[str] = Field(default_factory=list, max_length=64)
+    allowed_recipients: list[str] = Field(default_factory=list, max_length=64)
+
+    @field_validator("args")
+    @classmethod
+    def _check_args_size(cls, value: dict[str, Any]) -> dict[str, Any]:
+        serialized = json.dumps(value, default=str).encode("utf-8")
+        if len(serialized) > 16_384:
+            raise ValueError("Serialized args must not exceed 16 KB (16384 bytes)")
+        return value
+
+    @field_validator("untrusted_context")
+    @classmethod
+    def _check_context_items(cls, items: list[str]) -> list[str]:
+        for idx, item in enumerate(items):
+            if len(item) > 4_000:
+                raise ValueError(
+                    f"untrusted_context[{idx}] exceeds maximum length of 4000 characters"
+                )
+        return items

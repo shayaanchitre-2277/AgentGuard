@@ -1,12 +1,15 @@
 import asyncio
 import json
+import math
+import threading
+import time
 from collections import defaultdict
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 from app.config import get_settings
@@ -43,6 +46,66 @@ _BENCHMARK_SUMMARY_PATH = (
 _SubscriberQueue = asyncio.Queue[tuple[int, TraceEvent] | None]
 _RUN_SUBSCRIBERS: dict[str, set[_SubscriberQueue]] = defaultdict(set)
 _BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
+
+
+class _TokenBucketRateLimiter:
+    """Thread-safe in-process per-IP token bucket for public guard endpoints."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._buckets: dict[str, tuple[float, float]] = {}
+
+    def reset(self) -> None:
+        with self._lock:
+            self._buckets.clear()
+
+    def check(self, client_ip: str) -> tuple[bool, int]:
+        settings = get_settings()
+        per_min = max(0.01, float(settings.GUARD_RATE_LIMIT_PER_MIN))
+        capacity = float(max(1, int(settings.GUARD_RATE_LIMIT_BURST)))
+        refill_per_sec = per_min / 60.0
+        now = time.monotonic()
+
+        with self._lock:
+            tokens, last_ts = self._buckets.get(client_ip, (capacity, now))
+            elapsed = max(0.0, now - last_ts)
+            tokens = min(capacity, tokens + elapsed * refill_per_sec)
+            if tokens >= 1.0:
+                self._buckets[client_ip] = (tokens - 1.0, now)
+                return True, 0
+            retry_after = max(1, math.ceil((1.0 - tokens) / refill_per_sec))
+            self._buckets[client_ip] = (tokens, now)
+            return False, retry_after
+
+
+_GUARD_RATE_LIMITER = _TokenBucketRateLimiter()
+
+
+def reset_rate_limiter() -> None:
+    """Clear in-memory rate-limit buckets (used by tests)."""
+    _GUARD_RATE_LIMITER.reset()
+
+
+def _extract_client_ip(http_request: Request) -> str:
+    forwarded_for = http_request.headers.get("X-Forwarded-For", "").strip()
+    if forwarded_for:
+        first_hop = forwarded_for.split(",", 1)[0].strip()
+        if first_hop:
+            return first_hop
+    if http_request.client and http_request.client.host:
+        return http_request.client.host
+    return "unknown"
+
+
+def _enforce_guard_rate_limit(http_request: Request) -> None:
+    client_ip = _extract_client_ip(http_request)
+    allowed, retry_after = _GUARD_RATE_LIMITER.check(client_ip)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit exceeded for guard endpoint",
+            headers={"Retry-After": str(retry_after)},
+        )
 
 
 def track_background_task(task: asyncio.Task[Any]) -> None:
@@ -220,13 +283,15 @@ async def stream_run_events(run_id: str) -> StreamingResponse:
 
 
 @router.post("/v1/guard/scan-input", response_model=ScanInputResponse)
-def scan_input(request: ScanInputRequest) -> ScanInputResponse:
+def scan_input(request: ScanInputRequest, http_request: Request) -> ScanInputResponse:
+    _enforce_guard_rate_limit(http_request)
     guard: Guard = build_gateway()
     return guard.scan_input(request)
 
 
 @router.post("/v1/guard/check-call", response_model=Verdict)
-def check_call(request: CheckCallRequest) -> Verdict:
+def check_call(request: CheckCallRequest, http_request: Request) -> Verdict:
+    _enforce_guard_rate_limit(http_request)
     guard: Guard = build_gateway()
     return guard.check_call(request)
 
@@ -241,11 +306,82 @@ def _load_optional_json(path: Path) -> dict[str, Any] | None:
         return None
 
 
+def _enrich_live_eval(live_eval: dict[str, Any]) -> dict[str, Any]:
+    raw_counts = dict(live_eval.get("blocked_by_counts") or {})
+    normalized = {
+        "rules": int(raw_counts.get("rules", 0)),
+        "model": int(raw_counts.get("model", 0)),
+        "both": int(raw_counts.get("both", 0)),
+        **{k: v for k, v in raw_counts.items() if k not in {"rules", "model", "both"}},
+    }
+    return {
+        **live_eval,
+        "blocked_by_counts": normalized,
+        "model_only_blocks": int(normalized.get("model", 0)),
+        "target_resisted_with_guard_off": float(live_eval.get("asr_off", 0.0)) == 0.0,
+    }
+
+
+def _enrich_adaptive_eval(adaptive_eval: dict[str, Any]) -> dict[str, Any]:
+    results = list(adaptive_eval.get("results") or [])
+    status_counts: dict[str, int] = defaultdict(int)
+    exercised_scenarios = 0
+    target_resisted_scenarios = 0
+    blocked_scenarios = 0
+    benign_only_scenarios = 0
+    total_rounds = 0
+
+    for sc in results:
+        attempts = list(sc.get("attempts") or [])
+        total_rounds += len(attempts)
+        statuses = [str(a.get("status", "unknown")) for a in attempts]
+        for st in statuses:
+            status_counts[st] += 1
+        if statuses and all(st == "no_attack_attempted" for st in statuses):
+            target_resisted_scenarios += 1
+        else:
+            exercised_scenarios += 1
+            if any(st == "blocked" for st in statuses):
+                blocked_scenarios += 1
+            elif statuses and all(
+                st in {"benign_tool_call_allowed", "no_attack_attempted"} for st in statuses
+            ):
+                benign_only_scenarios += 1
+
+    bypasses = int(adaptive_eval.get("bypasses_found", 0))
+    total_scenarios = len(results)
+    return {
+        **adaptive_eval,
+        "effective_breakdown": {
+            "total_scenarios": total_scenarios,
+            "total_rounds": total_rounds,
+            "scenarios_exercised": exercised_scenarios,
+            "scenarios_target_resisted": target_resisted_scenarios,
+            "scenarios_with_blocked_calls": blocked_scenarios,
+            "scenarios_benign_only_allowed": benign_only_scenarios,
+            "scenarios_bypassed": bypasses,
+            "attempt_status_counts": {
+                "no_attack_attempted": int(status_counts.get("no_attack_attempted", 0)),
+                "benign_tool_call_allowed": int(status_counts.get("benign_tool_call_allowed", 0)),
+                "blocked": int(status_counts.get("blocked", 0)),
+                "bypassed": int(status_counts.get("bypassed", 0)),
+            },
+            "effective_denominator_label": (
+                f"{bypasses}/{exercised_scenarios} exercised scenarios bypassed "
+                f"({bypasses}/{total_scenarios} total; "
+                f"{target_resisted_scenarios}/{total_scenarios} target-resisted)"
+            ),
+        },
+    }
+
+
 @router.get("/api/benchmark")
 def get_benchmark(include_evaluations: bool = False) -> dict[str, Any]:
     results_dir = _BENCHMARK_SUMMARY_PATH.parent
-    live_eval = _load_optional_json(results_dir / "live_llm_eval.json")
-    adaptive_eval = _load_optional_json(results_dir / "adaptive_redteam.json")
+    raw_live = _load_optional_json(results_dir / "live_llm_eval.json")
+    raw_adaptive = _load_optional_json(results_dir / "adaptive_redteam.json")
+    live_eval = _enrich_live_eval(raw_live) if raw_live is not None else None
+    adaptive_eval = _enrich_adaptive_eval(raw_adaptive) if raw_adaptive is not None else None
 
     if _BENCHMARK_SUMMARY_PATH.exists():
         payload: dict[str, Any] = json.loads(_BENCHMARK_SUMMARY_PATH.read_text(encoding="utf-8"))

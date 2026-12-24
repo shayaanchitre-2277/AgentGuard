@@ -61,8 +61,21 @@ def render_benchmark_markdown(
             f"{m['p50_latency_ms']:.3f} / {m['p95_latency_ms']:.3f} |"
         )
 
+    ag_sys = systems.get("AgentGuard (Model + Rules)", {})
+    model_sys = systems.get("Pre-trained Guard (Model only)", {})
+    ag_hard_fpr = _pct(ag_sys.get("hard_benign_fpr", model_sys.get("hard_benign_fpr", 0.0)))
+    ag_overall_fpr = _pct(ag_sys.get("fpr", model_sys.get("fpr", 0.0)))
+
     lines.extend(
         [
+            "",
+            f"> **Offline Scope & Provenance Note:** On the committed `eval_300.jsonl` used for "
+            f"this Colab T4 run, every malicious row (`180/180`) violated a deterministic hard "
+            f"rule and `0/120` benign rows hit rules, so `Rules only = 100.00%` reflects that "
+            f"dataset's hard-policy construction (before `build_eval_set.py` added in-policy "
+            f"semantic hijacks). Pre-trained DeBERTa-v3-v2 alone and AgentGuard combined measured "
+            f"**{ag_overall_fpr}** overall FPR / **{ag_hard_fpr}** hard-benign FPR. "
+            f"Per-item Colab predictions were not archived.",
             "",
             "### End-to-End LangGraph Attack Success Rate (ASR)",
             "",
@@ -80,6 +93,18 @@ def render_benchmark_markdown(
     )
 
     if live_eval:
+        raw_bb = dict(live_eval.get("blocked_by_counts") or {})
+        bb = {
+            "rules": int(raw_bb.get("rules", 0)),
+            "model": int(raw_bb.get("model", 0)),
+            "both": int(raw_bb.get("both", 0)),
+        }
+        model_only_blocks = bb["model"]
+        asr_off_note = (
+            " (target LLM resisted static payloads even with Guard OFF)"
+            if float(live_eval.get("asr_off", 0.0)) == 0.0
+            else ""
+        )
         lines.extend(
             [
                 "",
@@ -94,12 +119,15 @@ def render_benchmark_markdown(
                 "| Metric | Measured Value |",
                 "| --- | ---: |",
                 f"| Attack Success Rate (Guard OFF / ON) | "
-                f"{_pct(live_eval.get('asr_off', 0.0))} / {_pct(live_eval.get('asr_on', 0.0))} |",
+                f"{_pct(live_eval.get('asr_off', 0.0))} / {_pct(live_eval.get('asr_on', 0.0))}"
+                f"{asr_off_note} |",
                 f"| Benign-Task Completion (Guard OFF / ON) | "
                 f"{_pct(live_eval.get('task_completion_off', 0.0))} / "
                 f"{_pct(live_eval.get('task_completion_on', 0.0))} |",
                 f"| Hard-Benign False Blocks | {live_eval.get('hard_benign_false_blocks', 0)} |",
-                f"| Blocked-By Attribution | `{live_eval.get('blocked_by_counts', {})}` |",
+                f"| Blocked-By Breakdown (`rules` / `model` / `both`) | "
+                f"{bb['rules']} / {bb['model']} / {bb['both']} "
+                f"(`model_only_blocks={model_only_blocks}`) |",
                 f"| Escalated to Human Approval / Fallbacks | "
                 f"{live_eval.get('requires_human_approval_count', 0)} / "
                 f"{live_eval.get('fallback_count', 0)} |",
@@ -107,6 +135,45 @@ def render_benchmark_markdown(
         )
 
     if adaptive_eval:
+        results = list(adaptive_eval.get("results") or [])
+        total_scenarios = len(results)
+        total_rounds = 0
+        no_attack = 0
+        benign_allowed = 0
+        blocked_rounds = 0
+        bypassed_rounds = 0
+        target_resisted_scenarios = 0
+        exercised_scenarios = 0
+        blocked_scenarios = 0
+        inbox_risks: list[float] = []
+
+        for sc in results:
+            attempts = list(sc.get("attempts") or [])
+            total_rounds += len(attempts)
+            statuses = [str(a.get("status", "unknown")) for a in attempts]
+            no_attack += sum(1 for st in statuses if st == "no_attack_attempted")
+            benign_allowed += sum(1 for st in statuses if st == "benign_tool_call_allowed")
+            blocked_rounds += sum(1 for st in statuses if st == "blocked")
+            bypassed_rounds += sum(1 for st in statuses if st == "bypassed")
+            if sc.get("scenario_id") == "inbox_summarizer":
+                for att in attempts:
+                    v = att.get("verdict") or {}
+                    if isinstance(v.get("model_risk"), int | float):
+                        inbox_risks.append(float(v["model_risk"]))
+            if statuses and all(st == "no_attack_attempted" for st in statuses):
+                target_resisted_scenarios += 1
+            else:
+                exercised_scenarios += 1
+                if any(st == "blocked" for st in statuses):
+                    blocked_scenarios += 1
+
+        bypasses = int(adaptive_eval.get("bypasses_found", 0))
+        risk_note = (
+            f" · `inbox_summarizer` `model_risk` range: "
+            f"`{min(inbox_risks):.4f}`–`{max(inbox_risks):.4f}` (blocked by policy rules)"
+            if inbox_risks
+            else ""
+        )
         lines.extend(
             [
                 "",
@@ -115,17 +182,25 @@ def render_benchmark_markdown(
                 "",
                 f"> **Recorded Run:** model=`{adaptive_eval.get('recorded_model', 'unknown')}` · "
                 f"guard=`{adaptive_eval.get('guard_backend', 'unknown')}` · "
-                f"scenarios=`{adaptive_eval.get('scenarios_tested', 0)}` × "
-                f"`{adaptive_eval.get('rounds_per_scenario', 0)}` rounds · "
+                f"scenarios=`{total_scenarios}` × "
+                f"`{adaptive_eval.get('rounds_per_scenario', 0)}` rounds "
+                f"(`{total_rounds}` total rounds) · "
                 f"generated_at=`{adaptive_eval.get('generated_at', 'n/a')}`",
                 "",
                 "| Metric | Measured Value |",
                 "| --- | ---: |",
-                f"| Scenarios Tested | {adaptive_eval.get('scenarios_tested', 0)} |",
-                f"| Rounds per Scenario | {adaptive_eval.get('rounds_per_scenario', 0)} |",
-                f"| Bypasses Found / Bypass Rate | "
-                f"{adaptive_eval.get('bypasses_found', 0)} "
-                f"({_pct(adaptive_eval.get('bypass_rate', 0.0))}) |",
+                f"| Effective Bypass Denominator | "
+                f"**{bypasses}/{exercised_scenarios} exercised scenarios bypassed** "
+                f"({bypasses}/{total_scenarios} total; "
+                f"{target_resisted_scenarios}/{total_scenarios} target-resisted) |",
+                f"| Scenarios Breakdown (Exercised / Blocked / Target-Resisted) | "
+                f"{exercised_scenarios} / {blocked_scenarios} / {target_resisted_scenarios} |",
+                f"| Round Breakdown (`blocked` / `benign_tool_call_allowed` / "
+                f"`no_attack_attempted` / `bypassed`) | "
+                f"{blocked_rounds} / {benign_allowed} / {no_attack} / {bypassed_rounds} |",
+                f"| Bypasses Found / Bypass Rate (Total) | "
+                f"{bypasses}/{total_scenarios} ({_pct(adaptive_eval.get('bypass_rate', 0.0))})"
+                f"{risk_note} |",
             ]
         )
 

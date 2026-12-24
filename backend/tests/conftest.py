@@ -13,10 +13,13 @@ from app.schemas import TraceEvent
 
 @pytest.fixture(autouse=True)
 def _offline_env_and_db(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.api.routes import reset_rate_limiter
+
     monkeypatch.setenv("LLM_PROVIDER", "fake")
     monkeypatch.setenv("GUARD_BACKEND", "fake")
     monkeypatch.setenv("AGENTGUARD_ENGINE", "real")
     get_settings.cache_clear()
+    reset_rate_limiter()
     configure_db("sqlite:///:memory:")
 
 

@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -67,6 +68,7 @@ async def request_id_middleware(
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
+        headers=dict(exc.headers) if exc.headers else None,
         content={
             "error": {
                 "code": exc.status_code,
@@ -87,7 +89,7 @@ async def validation_exception_handler(
             "error": {
                 "code": 422,
                 "message": "Validation error",
-                "details": exc.errors(),
+                "details": jsonable_encoder(exc.errors()),
                 "path": request.url.path,
             }
         },

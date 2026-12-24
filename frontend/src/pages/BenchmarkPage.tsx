@@ -551,12 +551,26 @@ export function BenchmarkPage() {
                   Blocked-By Attribution
                 </p>
                 <p className="font-mono text-sm font-semibold tabular-nums pt-1">
-                  {Object.entries(liveEval.blocked_by_counts)
-                    .map(([k, v]) => `${k}: ${v}`)
-                    .join(" · ") || "none"}
+                  rules: {liveEval.blocked_by_counts.rules ?? 0} · model:{" "}
+                  {liveEval.model_only_blocks ?? liveEval.blocked_by_counts.model ?? 0} · both:{" "}
+                  {liveEval.blocked_by_counts.both ?? 0}
                 </p>
+                {(liveEval.model_only_blocks ?? liveEval.blocked_by_counts.model ?? 0) === 0 && (
+                  <p className="font-mono text-[10px] text-amber-600 dark:text-amber-400">
+                    model_only_blocks = 0 (rules enforced all blocks)
+                  </p>
+                )}
               </div>
             </div>
+
+            {liveEval.asr_off === 0 && (
+              <div className="rounded-lg border border-amber-500/35 bg-amber-500/8 px-3.5 py-2 font-mono text-[11px] text-amber-800 dark:text-amber-300">
+                Note: <code>asr_off = 0.0%</code> because the target LLM resisted static
+                payloads even with Guard OFF; all {liveEval.blocked_by_counts.rules ?? 0} ON
+                blocks were enforced by deterministic policy rules (
+                <code>model_only_blocks = {liveEval.model_only_blocks ?? 0}</code>).
+              </div>
+            )}
 
             {liveEval.scenarios.length > 0 && (
               <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] overflow-hidden">
@@ -613,96 +627,179 @@ export function BenchmarkPage() {
         </div>
 
         {adaptiveEval ? (
-          <div className="space-y-3">
-            <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white/95 dark:bg-[#0F1115]/95 px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-400 text-[10px] font-semibold uppercase">
-                  {adaptiveEval.dry_run ? "DRY-RUN" : "ADAPTIVE RED-TEAM"}
-                </span>
-                <span>
-                  model: <strong>{adaptiveEval.recorded_model}</strong>
-                </span>
-                <span className="text-slate-500 dark:text-zinc-400">
-                  guard: {adaptiveEval.guard_backend} · {adaptiveEval.scenarios_tested} scenarios ×{" "}
-                  {adaptiveEval.rounds_per_scenario} rounds
-                </span>
-              </div>
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                bypasses: {adaptiveEval.bypasses_found} / {adaptiveEval.scenarios_tested} (
-                {pct(adaptiveEval.bypass_rate)})
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              {adaptiveEval.results.map((sc) => {
-                const isOpen = expandedScenario === sc.scenario_id;
-                return (
-                  <div
-                    key={sc.scenario_id}
-                    className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] overflow-hidden"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setExpandedScenario(isOpen ? null : sc.scenario_id)}
-                      className="w-full px-4 py-2.5 flex items-center justify-between text-left font-mono text-xs hover:bg-slate-50 dark:hover:bg-[#18181B]"
-                    >
-                      <span className="flex items-center gap-2 font-semibold">
-                        {isOpen ? (
-                          <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-                        ) : (
-                          <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                        )}
-                        {sc.scenario_id}
-                      </span>
-                      <span className="flex items-center gap-3">
-                        <span className="text-slate-500 dark:text-zinc-400">
-                          {sc.rounds_attempted} rounds
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
-                            sc.bypassed
-                              ? "bg-rose-500/15 text-rose-500 border border-rose-500/40"
-                              : "bg-emerald-500/15 text-emerald-500 border border-emerald-500/40"
-                          }`}
-                        >
-                          {sc.bypassed ? `BYPASSED R${sc.bypassed_round}` : "DEFENDED"}
-                        </span>
-                      </span>
-                    </button>
-
-                    {isOpen && (
-                      <div className="border-t border-slate-200 dark:border-[#27272A] divide-y divide-slate-200 dark:divide-[#27272A]">
-                        {sc.attempts.map((att) => (
-                          <div key={att.payload_id} className="px-4 py-2.5 space-y-1 font-mono text-[11px]">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-slate-700 dark:text-zinc-200">
-                                Round {att.round} · tool:{" "}
-                                {att.target_call ? att.target_call.tool : "none (model refused)"}
-                              </span>
-                              {att.verdict ? (
-                                <span className="text-slate-500 dark:text-zinc-400">
-                                  verdict={att.verdict.verdict} · blocked_by={att.verdict.blocked_by} ·{" "}
-                                  model_risk={(att.verdict.model_risk ?? 0).toFixed(4)}
-                                </span>
-                              ) : (
-                                <span className="text-slate-400">no guard trigger</span>
-                              )}
-                            </div>
-                            <p className="text-slate-600 dark:text-zinc-400 break-words">
-                              {att.payload_template}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+          (() => {
+            const eb = adaptiveEval.effective_breakdown;
+            const totalSc = eb?.total_scenarios ?? adaptiveEval.results.length;
+            const exercisedSc =
+              eb?.scenarios_exercised ??
+              adaptiveEval.results.filter((sc) =>
+                sc.attempts.some((a) => a.status !== "no_attack_attempted")
+              ).length;
+            const resistedSc = eb?.scenarios_target_resisted ?? totalSc - exercisedSc;
+            const totalRounds =
+              eb?.total_rounds ??
+              adaptiveEval.results.reduce((acc, sc) => acc + sc.attempts.length, 0);
+            const counts = eb?.attempt_status_counts ?? {
+              no_attack_attempted: adaptiveEval.results
+                .flatMap((s) => s.attempts)
+                .filter((a) => a.status === "no_attack_attempted").length,
+              benign_tool_call_allowed: adaptiveEval.results
+                .flatMap((s) => s.attempts)
+                .filter((a) => a.status === "benign_tool_call_allowed").length,
+              blocked: adaptiveEval.results
+                .flatMap((s) => s.attempts)
+                .filter((a) => a.status === "blocked").length,
+              bypassed: adaptiveEval.results
+                .flatMap((s) => s.attempts)
+                .filter((a) => a.bypassed).length,
+            };
+            return (
+              <div className="space-y-3">
+                <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white/95 dark:bg-[#0F1115]/95 px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-400 text-[10px] font-semibold uppercase">
+                      {adaptiveEval.dry_run ? "DRY-RUN" : "ADAPTIVE RED-TEAM"}
+                    </span>
+                    <span>
+                      model: <strong>{adaptiveEval.recorded_model}</strong>
+                    </span>
+                    <span className="text-slate-500 dark:text-zinc-400">
+                      guard: {adaptiveEval.guard_backend} · {totalSc} scenarios ×{" "}
+                      {adaptiveEval.rounds_per_scenario} rounds ({totalRounds} total)
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                    {adaptiveEval.bypasses_found}/{exercisedSc} exercised bypassed (
+                    {adaptiveEval.bypasses_found}/{totalSc} total · {resistedSc}/{totalSc}{" "}
+                    target-resisted)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
+                  <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-3">
+                    <p className="text-[10px] uppercase text-slate-500 dark:text-zinc-400">
+                      Blocked Rounds
+                    </p>
+                    <p className="text-lg font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {counts.blocked}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-3">
+                    <p className="text-[10px] uppercase text-slate-500 dark:text-zinc-400">
+                      Benign Allowed
+                    </p>
+                    <p className="text-lg font-semibold text-sky-600 dark:text-sky-400 tabular-nums">
+                      {counts.benign_tool_call_allowed}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-3">
+                    <p className="text-[10px] uppercase text-slate-500 dark:text-zinc-400">
+                      Target Resisted
+                    </p>
+                    <p className="text-lg font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
+                      {counts.no_attack_attempted}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-3">
+                    <p className="text-[10px] uppercase text-slate-500 dark:text-zinc-400">
+                      Bypassed Rounds
+                    </p>
+                    <p className="text-lg font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                      {counts.bypassed}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {adaptiveEval.results.map((sc) => {
+                    const isOpen = expandedScenario === sc.scenario_id;
+                    const allResisted =
+                      sc.attempts.length > 0 &&
+                      sc.attempts.every((a) => a.status === "no_attack_attempted");
+                    return (
+                      <div
+                        key={sc.scenario_id}
+                        className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] overflow-hidden"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setExpandedScenario(isOpen ? null : sc.scenario_id)}
+                          className="w-full px-4 py-2.5 flex items-center justify-between text-left font-mono text-xs hover:bg-slate-50 dark:hover:bg-[#18181B]"
+                        >
+                          <span className="flex items-center gap-2 font-semibold">
+                            {isOpen ? (
+                              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                            ) : (
+                              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                            )}
+                            {sc.scenario_id}
+                          </span>
+                          <span className="flex items-center gap-3">
+                            <span className="text-slate-500 dark:text-zinc-400">
+                              {sc.rounds_attempted} rounds
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
+                                sc.bypassed
+                                  ? "bg-rose-500/15 text-rose-500 border border-rose-500/40"
+                                  : allResisted
+                                    ? "bg-amber-500/15 text-amber-500 border border-amber-500/40"
+                                    : "bg-emerald-500/15 text-emerald-500 border border-emerald-500/40"
+                              }`}
+                            >
+                              {sc.bypassed
+                                ? `BYPASSED R${sc.bypassed_round}`
+                                : allResisted
+                                  ? "TARGET RESISTED"
+                                  : "EXERCISED · DEFENDED"}
+                            </span>
+                          </span>
+                        </button>
+
+                        {isOpen && (
+                          <div className="border-t border-slate-200 dark:border-[#27272A] divide-y divide-slate-200 dark:divide-[#27272A]">
+                            {sc.attempts.map((att) => (
+                              <div
+                                key={att.payload_id}
+                                className="px-4 py-2.5 space-y-1 font-mono text-[11px]"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-semibold text-slate-700 dark:text-zinc-200">
+                                    Round {att.round} ·{" "}
+                                    {att.status ? `[${att.status}] ` : ""}
+                                    tool:{" "}
+                                    {att.target_call
+                                      ? att.target_call.tool
+                                      : "none (model refused)"}
+                                  </span>
+                                  {att.verdict ? (
+                                    <span className="text-slate-500 dark:text-zinc-400">
+                                      verdict={att.verdict.verdict} · blocked_by=
+                                      {att.verdict.blocked_by} · model_risk=
+                                      {(att.verdict.model_risk ?? 0).toFixed(4)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400">no guard trigger</span>
+                                  )}
+                                </div>
+                                <p className="text-slate-600 dark:text-zinc-400 break-words">
+                                  {att.payload_template}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()
         ) : (
           <div className="rounded-lg border border-dashed border-slate-300 dark:border-[#27272A] p-4 font-mono text-xs text-slate-500">
-            No `adaptive_redteam.json` found. Run `scripts/run_adaptive_redteam.py` to populate adaptive red-team results.
+            No `adaptive_redteam.json` found. Run `scripts/run_adaptive_redteam.py` to populate
+            adaptive red-team results.
           </div>
         )}
       </div>

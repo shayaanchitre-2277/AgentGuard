@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     ADAPTION_API_KEY: str | None = None
     T_BLOCK: float = 0.75
     T_QUAR: float = 0.55
+    GUARD_RATE_LIMIT_PER_MIN: float = 10.0
+    GUARD_RATE_LIMIT_BURST: int = 20
     DATABASE_URL: str = "sqlite:///./agentguard.db"
     CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

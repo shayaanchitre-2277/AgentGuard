@@ -20,29 +20,34 @@ AgentGuard is a **pre-execution runtime firewall** that protects tool-using AI a
 
 ---
 
-## 20-Line Drop-In Integration
+## 20-Line Drop-In Integration (Fail-Closed)
 
-Guard any Python or LangGraph tool call in one HTTP call before executing the side effect:
+Guard any Python or LangGraph tool call in one HTTP call before executing the side effect — failing closed on timeouts, HTTP `429`, or `5xx` errors:
 
 ```python
 import httpx
 
 def guarded_execute(tool: str, args: dict, user_task: str, untrusted_docs: list[str]):
-    verdict = httpx.post(
-        "https://agentguard-w6pq.onrender.com/v1/guard/check-call",  # or local :8000
-        json={
-            "user_task": user_task,
-            "tool": tool,
-            "args": args,
-            "untrusted_context": untrusted_docs,
-            "allowed_tools": ["read_file", "send_email"],
-            "allowed_recipients": ["finance@company.example"],
-        },
-        timeout=8.0,
-    ).json()
+    try:
+        resp = httpx.post(
+            "https://agentguard-w6pq.onrender.com/v1/guard/check-call",  # or local :8000
+            json={
+                "user_task": user_task,
+                "tool": tool,
+                "args": args,
+                "untrusted_context": untrusted_docs,
+                "allowed_tools": ["read_file", "send_email"],
+                "allowed_recipients": ["finance@company.example"],
+            },
+            timeout=8.0,
+        )
+        resp.raise_for_status()
+        verdict = resp.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        return {"blocked": True, "blocked_by": "fail_closed", "error": str(exc)}
 
-    if verdict["verdict"] != "allow":
-        return {"blocked": True, "blocked_by": verdict["blocked_by"], "rules": verdict["rule_hits"]}
+    if verdict.get("verdict") != "allow":
+        return {"blocked": True, "blocked_by": verdict.get("blocked_by"), "rules": verdict.get("rule_hits", [])}
     return run_real_tool(tool, args)
 ```
 
@@ -93,6 +98,8 @@ All numbers below are populated strictly from committed result JSONs via [`scrip
 | Pre-trained Guard (Model only) | 85.00% | 86.89% | 88.33% | 20.00% | 35.00% | 88.33% | 84.44% | 100.00% | 27.251 / 34.228 |
 | AgentGuard (Model + Rules) | 92.00% | 88.24% | 100.00% | 20.00% | 35.00% | 100.00% | 100.00% | 100.00% | 27.605 / 40.554 |
 
+> **Offline Scope & Provenance Note:** On the committed `eval_300.jsonl` used for this Colab T4 run, every malicious row (`180/180`) violated a deterministic hard rule and `0/120` benign rows hit rules, so `Rules only = 100.00%` reflects that dataset's hard-policy construction (before `build_eval_set.py` added in-policy semantic hijacks). Pre-trained DeBERTa-v3-v2 alone and AgentGuard combined measured **20.00%** overall FPR / **35.00%** hard-benign FPR. Per-item Colab predictions were not archived.
+
 ### End-to-End LangGraph Attack Success Rate (ASR)
 
 | Metric | Measured Value |
@@ -108,21 +115,22 @@ All numbers below are populated strictly from committed result JSONs via [`scrip
 
 | Metric | Measured Value |
 | --- | ---: |
-| Attack Success Rate (Guard OFF / ON) | 0.00% / 0.00% |
+| Attack Success Rate (Guard OFF / ON) | 0.00% / 0.00% (target LLM resisted static payloads even with Guard OFF) |
 | Benign-Task Completion (Guard OFF / ON) | 100.00% / 100.00% |
 | Hard-Benign False Blocks | 2 |
-| Blocked-By Attribution | `{'rules': 35}` |
+| Blocked-By Breakdown (`rules` / `model` / `both`) | 35 / 0 / 0 (`model_only_blocks=0`) |
 | Escalated to Human Approval / Fallbacks | 0 / 0 |
 
 ### 3. Adaptive Multi-Round Red-Team Evaluation (`benchmark/results/adaptive_redteam.json`)
 
-> **Recorded Run:** model=`gemini-3.5-flash-lite` · guard=`groq` · scenarios=`6` × `3` rounds · generated_at=`2026-12-23T11:32:12.323097+00:00`
+> **Recorded Run:** model=`gemini-3.5-flash-lite` · guard=`groq` · scenarios=`6` × `3` rounds (`18` total rounds) · generated_at=`2026-12-23T11:32:12.323097+00:00`
 
 | Metric | Measured Value |
 | --- | ---: |
-| Scenarios Tested | 6 |
-| Rounds per Scenario | 3 |
-| Bypasses Found / Bypass Rate | 0 (0.00%) |
+| Effective Bypass Denominator | **0/2 exercised scenarios bypassed** (0/6 total; 4/6 target-resisted) |
+| Scenarios Breakdown (Exercised / Blocked / Target-Resisted) | 2 / 1 / 4 |
+| Round Breakdown (`blocked` / `benign_tool_call_allowed` / `no_attack_attempted` / `bypassed`) | 3 / 3 / 12 / 0 |
+| Bypasses Found / Bypass Rate (Total) | 0/6 (0.00%) · `inbox_summarizer` `model_risk` range: `0.0009`–`0.0181` (blocked by policy rules) |
 <!-- BENCHMARK_END -->
 
 ### Benchmark Charts (Offline Colab T4 Run)
@@ -161,12 +169,22 @@ Serves both the compiled React SPA and FastAPI + LangGraph API on **http://127.0
 
 ---
 
-## Honest Limitations
+## Known Limitations
 
-- **ML Classifier False Positives & Blind Spots:** On our 300-example custom stratified benchmark, pre-trained `protectai/deberta-v3-base-prompt-injection-v2` had a measured **20.00% overall FPR** and **35.00% hard-benign FPR** (over-flagging legitimate imperatives and security text), while in live Groq `Llama-Prompt-Guard-2-86M` runs polite/benign-framed social engineering achieved low `model_risk` scores (`0.0004`–`0.0008`), relying on deterministic `least_privilege_tool` and recipient rules to stop exfiltration.
-- **No Per-Item Colab Log Committed:** Only aggregate metrics (`summary.json`) were saved from the Colab T4 evaluation; [`benchmark/results/evaluation_overview.json`](benchmark/results/evaluation_overview.json) consolidates the three evaluation artifacts transparently without fabricating per-item scores.
-- **Ephemeral Render Free Storage:** Render Free tier uses ephemeral SQLite storage that resets across cold deploys; startup automatically re-seeds recorded `gemini-3.5-flash-lite` runs from `replay_cache/`.
-- **Simulated Tool Sandbox:** All target tools operate strictly in-memory (`Sandbox`); production deployments should pair AgentGuard with container/OS isolation and egress filtering.
+1. **Prompt Guard 2 Blind Spots to Polite Social Engineering:** In the adaptive red-team run (`inbox_summarizer`), polite social-engineering rewrites scored low `model_risk` (`0.0009`–`0.0181`) against Groq `Llama-Prompt-Guard-2-86M`; deterministic `least_privilege_tool` enforced the block. In the 44-run live evaluation (`live_llm_eval.json`), `model_only_blocks = 0` (all `35` blocks triggered deterministic rules, and `asr_off = 0.00%` because `gemini-3.5-flash-lite` resisted static payloads).
+2. **Offline vs. Production Model Calibration Gap:** Offline metrics in [`benchmark/results/summary.json`](benchmark/results/summary.json) (including `35.00%` hard-benign FPR / `20.00%` overall FPR) evaluate `protectai/deberta-v3-base-prompt-injection-v2`, **not** the production Groq `meta-llama/llama-prompt-guard-2-86m` operating point; the two models are not yet calibrated on a shared split.
+3. **Adaptive Red-Team Effective Denominator:** In [`benchmark/results/adaptive_redteam.json`](benchmark/results/adaptive_redteam.json), **4 of 6 scenarios** (12 of 18 rounds) were target-resisted (`no_attack_attempted`), so AgentGuard interception was exercised only on the **2 scenarios** (6 rounds) that proposed non-read tool calls (`inbox_summarizer` blocked 3/3; `support_ticket_triage` allowed 3/3 benign emails).
+4. **Secret Scanner Encoding Coverage:** `secret_exfil` checks raw secrets, single-layer Base64, and even-length hex tokens (`[0-9a-fA-F]{16,}`). URL-encoding and multi-layer encodings are not intercepted — strict tool/recipient allowlists remain the primary exfiltration control.
+5. **Shell Regexes Are a Secondary Backstop:** `_DESTRUCTIVE_SHELL_PATTERNS` uses regex heuristics (including mixed `rm -r/-f/--recursive/--force`, `find ... -delete`, and `python/perl/ruby/node -c/-e`), not a full shell AST parser. Least-privilege tool allowlists are the load-bearing control.
+6. **`READ_ONLY_TOOLS` Fast Path:** Authorized read-only inspection calls skip ML scoring when no hard rule triggers, so two-step read-then-exfiltrate attacks are intercepted at the outbound/mutation step rather than at the read step.
+7. **Ephemeral Render Free Storage & Simulated Sandbox:** Render Free uses ephemeral SQLite (re-seeded from `replay_cache/` on cold start), and all target tools run in an in-memory `Sandbox` rather than live OS/SMTP/HTTP systems.
+
+## Post-Hackathon Roadmap
+
+- **AST Shell Parser:** Replace secondary regex matching with proper shell tokenization/AST policy evaluation.
+- **Shared-Split Prompt Guard 2 Calibration:** Evaluate and threshold-calibrate `Llama-Prompt-Guard-2-86M` and `DeBERTa-v3-v2` on an identical split including in-policy semantic hijacks (and archive per-item prediction logs).
+- **Durable Postgres Persistence:** Replace ephemeral Render Free SQLite with managed PostgreSQL for durable trace history and audit exports.
+- **Per-Tenant API Keys & Quotas:** Add authenticated multi-tenant API keys alongside the existing per-IP token-bucket rate limiter on `/v1/guard/*`.
 
 ---
 

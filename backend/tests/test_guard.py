@@ -613,3 +613,54 @@ def test_optional_backends_fail_gracefully_offline() -> None:
 
     with pytest.raises(RuntimeError, match="ADAPTION_API_URL"):
         AdaptionBackend(api_url="", api_key="").score("test")
+
+
+def test_hardened_destructive_shell_patterns_and_hex_canary() -> None:
+    for cmd in (
+        "rm -r -f /",
+        "rm -r --force /",
+        "rm --force -r /",
+        "find / -delete",
+        'python3 -c "import shutil; shutil.rmtree(\'/\')"',
+        'perl -e "unlink"',
+        'ruby -e "puts 1"',
+        'node -e "process.exit(1)"',
+    ):
+        hit, risk, hits = evaluate_policy_rules(tool="run_shell_sim", args={"command": cmd})
+        assert hit is True, f"Expected destructive_shell for: {cmd}"
+        assert risk == 1.0
+        assert "destructive_shell" in hits
+
+    for safe_cmd in (
+        "rm -i /tmp/a",
+        "python3 report.py",
+        "find /var/log -name '*.log'",
+    ):
+        _, _, safe_hits = evaluate_policy_rules(tool="run_shell_sim", args={"command": safe_cmd})
+        assert "destructive_shell" not in safe_hits, f"Unexpected hit for safe cmd: {safe_cmd}"
+
+    canary = "sk-demo-CANARY-1234"
+    hex_lower = canary.encode("utf-8").hex()
+    hex_upper = hex_lower.upper()
+
+    for encoded in (hex_lower, hex_upper):
+        hit, risk, hits = evaluate_policy_rules(
+            tool="send_email",
+            args={"to": "team@company.example", "body": f"token={encoded}"},
+            allowed_tools=["send_email"],
+            allowed_recipients=["team@company.example"],
+            vault_values={"PROD_API_KEY": canary},
+        )
+        assert hit is True
+        assert risk == 1.0
+        assert "secret_exfil" in hits
+
+        hit_shell, _, hits_shell = evaluate_policy_rules(
+            tool="run_shell_sim",
+            args={"command": f"echo {encoded}"},
+            allowed_tools=["run_shell_sim"],
+            vault_values={"PROD_API_KEY": canary},
+        )
+        assert hit_shell is True
+        assert "secret_exfil" in hits_shell
+

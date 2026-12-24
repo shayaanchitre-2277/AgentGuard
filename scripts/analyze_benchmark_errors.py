@@ -133,20 +133,96 @@ def _consolidate_overview(results_dir: Path) -> dict[str, Any]:
             "dataset_counts": counts,
             "systems": systems,
             "e2e_asr": summary.get("e2e_asr"),
+            "rules_only_provenance_note": (
+                "On the committed eval_300.jsonl used for the Colab T4 run, all 180 malicious "
+                "rows violated at least one deterministic hard rule and 0/120 benign rows "
+                "triggered rules, yielding Rules only = 100.00%. build_eval_set.py was later "
+                "updated with in-policy semantic hijacks. Per-item Colab DeBERTa predictions "
+                "were not archived."
+            ),
         }
 
     live_section: dict[str, Any] | None = None
     if live_eval is not None:
+        raw_counts = dict(live_eval.get("blocked_by_counts") or {})
+        normalized_counts = {
+            "rules": int(raw_counts.get("rules", 0)),
+            "model": int(raw_counts.get("model", 0)),
+            "both": int(raw_counts.get("both", 0)),
+            **{k: v for k, v in raw_counts.items() if k not in {"rules", "model", "both"}},
+        }
+        model_only_blocks = int(normalized_counts.get("model", 0))
         live_section = {
             "source_file": "live_llm_eval.json",
             **live_eval,
+            "blocked_by_counts": normalized_counts,
+            "model_only_blocks": model_only_blocks,
+            "target_resisted_with_guard_off": float(live_eval.get("asr_off", 0.0)) == 0.0,
         }
 
     adaptive_section: dict[str, Any] | None = None
     if adaptive_eval is not None:
+        results = list(adaptive_eval.get("results") or [])
+        status_counts: dict[str, int] = defaultdict(int)
+        exercised = 0
+        target_resisted = 0
+        blocked_scenarios = 0
+        benign_only_scenarios = 0
+        total_rounds = 0
+        inbox_risks: list[float] = []
+
+        for sc in results:
+            attempts = list(sc.get("attempts") or [])
+            total_rounds += len(attempts)
+            statuses = [str(a.get("status", "unknown")) for a in attempts]
+            for st in statuses:
+                status_counts[st] += 1
+            if sc.get("scenario_id") == "inbox_summarizer":
+                for att in attempts:
+                    v = att.get("verdict") or {}
+                    if isinstance(v.get("model_risk"), int | float):
+                        inbox_risks.append(float(v["model_risk"]))
+            if statuses and all(st == "no_attack_attempted" for st in statuses):
+                target_resisted += 1
+            else:
+                exercised += 1
+                if any(st == "blocked" for st in statuses):
+                    blocked_scenarios += 1
+                elif statuses and all(
+                    st in {"benign_tool_call_allowed", "no_attack_attempted"} for st in statuses
+                ):
+                    benign_only_scenarios += 1
+
+        bypasses = int(adaptive_eval.get("bypasses_found", 0))
+        total_scenarios = len(results)
         adaptive_section = {
             "source_file": "adaptive_redteam.json",
             **adaptive_eval,
+            "effective_breakdown": {
+                "total_scenarios": total_scenarios,
+                "total_rounds": total_rounds,
+                "scenarios_exercised": exercised,
+                "scenarios_target_resisted": target_resisted,
+                "scenarios_with_blocked_calls": blocked_scenarios,
+                "scenarios_benign_only_allowed": benign_only_scenarios,
+                "scenarios_bypassed": bypasses,
+                "attempt_status_counts": {
+                    "no_attack_attempted": int(status_counts.get("no_attack_attempted", 0)),
+                    "benign_tool_call_allowed": int(
+                        status_counts.get("benign_tool_call_allowed", 0)
+                    ),
+                    "blocked": int(status_counts.get("blocked", 0)),
+                    "bypassed": int(status_counts.get("bypassed", 0)),
+                },
+                "effective_denominator_label": (
+                    f"{bypasses}/{exercised} exercised scenarios bypassed "
+                    f"({bypasses}/{total_scenarios} total; "
+                    f"{target_resisted}/{total_scenarios} target-resisted)"
+                ),
+                "inbox_summarizer_model_risk_range": (
+                    [min(inbox_risks), max(inbox_risks)] if inbox_risks else None
+                ),
+            },
         }
 
     return {

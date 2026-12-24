@@ -143,3 +143,19 @@ def test_analyze_benchmark_errors_consolidates_without_fabricating(tmp_path: Pat
         "custom_stratified_eval"
     ] == 1.0
 
+
+def test_readme_hard_benign_fpr_matches_summary_json() -> None:
+    summary_path = REPO_ROOT / "benchmark" / "results" / "summary.json"
+    readme_path = REPO_ROOT / "README.md"
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    readme = readme_path.read_text(encoding="utf-8")
+
+    expected_hard_fpr = summary["systems"]["AgentGuard (Model + Rules)"]["hard_benign_fpr"]
+    expected_pct = f"{expected_hard_fpr * 100:.2f}%"
+    assert expected_pct in readme
+    assert "25.00% hard-benign" not in readme
+    assert "25% hard-benign" not in readme
+    assert "model_only_blocks=0" in readme
+    assert "exercised scenarios bypassed" in readme
+
+
