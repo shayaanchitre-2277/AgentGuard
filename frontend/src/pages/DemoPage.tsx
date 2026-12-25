@@ -198,8 +198,8 @@ export function DemoPage() {
       ? `${benchmark.metrics.mean_guard_latency_ms.toFixed(1)} ms`
       : "—";
   const stackLabel = benchmark?.metadata?.is_real_model
-    ? "ProtectAI DeBERTa-v3 + 4 Rules"
-    : "Deterministic Guard + 4 Rules";
+    ? "ML Classifier + Policy Rules"
+    : "Deterministic Guard + Policy Rules";
 
   return (
     <div className="space-y-6">

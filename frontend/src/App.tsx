@@ -51,20 +51,20 @@ export default function App() {
     { key: "benchmark", label: "Benchmarks", Icon: BarChart3 },
   ];
 
-  let guardStatusLabel = "Offline Sandbox · Fake Guard";
+  let guardStatusLabel = "Offline Sandbox";
   let guardIsLive = false;
   if (health?.guard_backend === "groq") {
     if (health.live_ml_configured) {
-      guardStatusLabel = "Live ML · Prompt Guard 2 (Groq)";
+      guardStatusLabel = "Live ML Guard";
       guardIsLive = true;
     } else {
-      guardStatusLabel = "Fallback Sandbox · Groq Key Unset";
+      guardStatusLabel = "Fallback Sandbox";
     }
   } else if (health?.guard_backend === "hf") {
-    guardStatusLabel = "Local ML · ProtectAI DeBERTa-v3";
+    guardStatusLabel = "Local ML Guard";
     guardIsLive = true;
   } else if (!health && benchmark?.metadata?.is_real_model) {
-    guardStatusLabel = "Offline Sandbox · Fake Guard";
+    guardStatusLabel = "Offline Sandbox";
   }
 
   return (

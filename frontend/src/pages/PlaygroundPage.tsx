@@ -589,8 +589,8 @@ export function PlaygroundPage() {
                     >
                       {callVerdict.guard_source.startsWith("groq:") ||
                       callVerdict.guard_source.startsWith("hf:")
-                        ? `Live ML (${callVerdict.guard_source})`
-                        : `Fallback/Offline (${callVerdict.guard_source})`}
+                        ? "Live ML"
+                        : "Offline / Fallback"}
                     </dd>
                   </div>
                 )}

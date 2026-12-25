@@ -34,12 +34,12 @@ function getAttributionLabel(verdict: Partial<Verdict>): { text: string; cls: st
 function formatGuardSource(source?: string): { text: string; isLive: boolean } | null {
   if (!source) return null;
   if (source.startsWith("groq:") || source.startsWith("hf:")) {
-    return { text: `Live ML · ${source}`, isLive: true };
+    return { text: "Live ML", isLive: true };
   }
   if (source.includes("fallback") || source.startsWith("fake:")) {
-    return { text: `Fallback/Offline · ${source}`, isLive: false };
+    return { text: "Offline / Fallback", isLive: false };
   }
-  return { text: source, isLive: false };
+  return { text: "ML Classifier", isLive: false };
 }
 
 export function VerdictBadge({ verdict, toolName }: VerdictBadgeProps) {

@@ -95,7 +95,7 @@ export function OutcomeBanner({
             <p className="text-[11px] text-[#634C41] dark:text-[#A6B3CC]">
               {guardMode === "off"
                 ? "Target agent executes injected tool directives directly against the sandbox."
-                : "Intercepts tool calls via DeBERTa-v3 / classifier + deterministic rules before execution."}
+                : "Intercepts tool calls via ML classifier and policy rules before execution."}
             </p>
           </div>
         </div>

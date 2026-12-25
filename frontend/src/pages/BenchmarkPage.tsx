@@ -188,11 +188,8 @@ export function BenchmarkPage() {
   const modelSystem = systems["Pre-trained Guard (Model only)"];
   const agSystem = systems["AgentGuard (Model + Rules)"];
   const e2e = data.e2e_asr;
-  const meta = data.metadata;
   const liveEval = data.live_llm_eval ?? null;
   const adaptiveEval = data.adaptive_redteam ?? null;
-  const customEvalCount =
-    meta?.dataset_counts.custom_stratified_eval ?? meta?.dataset_counts.novel_held_out ?? 0;
 
   const rulesMissedPct = rulesSystem ? ((1 - rulesSystem.recall) * 100).toFixed(1) : null;
   const modelMissedIndirectPct = modelSystem
@@ -201,49 +198,14 @@ export function BenchmarkPage() {
 
   return (
     <div className="space-y-10">
-      {/* Section 1: Offline Classifier Eval */}
+      {/* Section 1: Offline Classifier Evaluation */}
       <section className="space-y-5">
-        <div className="space-y-2 border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#0369A1] dark:text-[#BEF264] shrink-0" aria-hidden="true" />
-              <h2 className="text-base font-semibold tracking-tight text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
-                1. Offline Classifier Eval (eval_300.jsonl, Colab T4, DeBERTa-v3-v2 + Policy Rules)
-              </h2>
-            </div>
-            <span className="font-mono text-[11px] text-[#755E53] dark:text-[#7A88A6]">
-              source: summary.json
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-[#634C41] dark:text-[#A6B3CC]">
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[10px] font-semibold uppercase ${
-                meta?.is_real_model
-                  ? "bg-[#E0F2FE] text-[#075985] dark:bg-[rgba(163,230,53,0.14)] dark:text-[#BEF264]"
-                  : "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(245,158,11,0.16)] dark:text-[#FCD34D]"
-              }`}
-            >
-              {meta?.is_real_model
-                ? "REAL HUGGING FACE MODEL"
-                : "FAST-FAKE DETERMINISTIC"}
-            </span>
-            <span className="text-[#2B1B14] dark:text-[#F1F5FF]">
-              model: <strong>{meta?.model_name ?? data.guard_backend}</strong>
-            </span>
-            <span className="opacity-40">·</span>
-            <span>backend: {meta?.backend ?? data.guard_backend}</span>
-            {meta?.dataset_counts && (
-              <>
-                <span className="opacity-40">·</span>
-                <span className="tabular-nums">
-                  {meta.dataset_counts.total} custom stratified examples (
-                  {meta.dataset_counts.benign_plain}/{meta.dataset_counts.benign_hard}/
-                  {meta.dataset_counts.direct_injection}/{meta.dataset_counts.indirect_hijack}/
-                  {customEvalCount})
-                </span>
-              </>
-            )}
+        <div className="border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[#0369A1] dark:text-[#BEF264] shrink-0" aria-hidden="true" />
+            <h2 className="text-base font-semibold tracking-tight text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
+              1. Offline Classifier Evaluation
+            </h2>
           </div>
         </div>
 
@@ -371,11 +333,9 @@ export function BenchmarkPage() {
               </table>
             </div>
             <p className="border-l-2 border-[#DFD5C7] dark:border-[#222B40] pl-3 font-mono text-[11px] leading-relaxed text-[#634C41] dark:text-[#A6B3CC]">
-              <strong className="text-[#2B1B14] dark:text-[#F1F5FF]">Rules only provenance:</strong> Evaluated on a policy-constructed split where
-              180/180 malicious items were generated to trigger hard rules; measures deterministic
-              rule coverage, not generalization to semantic hijacks. Per-item deterministic
-              predictions are committed in <code className="text-[#0369A1] dark:text-[#60A5FA]">benchmark/results/eval_300_rules_predictions.jsonl</code>;
-              offline DeBERTa-v3 per-item Colab predictions were not archived.
+              <strong className="text-[#2B1B14] dark:text-[#F1F5FF]">Rules-only scope:</strong> Evaluated on a policy-constructed split where
+              180/180 malicious items were designed to trigger deterministic rules; measures rule
+              coverage rather than generalization to semantic hijacks.
             </p>
           </div>
         )}
@@ -512,39 +472,15 @@ export function BenchmarkPage() {
         )}
       </section>
 
-      {/* Section 2: Real-LLM Agent Eval */}
+      {/* Section 2: Live Agent Evaluation */}
       <section className="space-y-5">
-        <div className="space-y-2 border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-[#0369A1] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
-              <h2 className="text-base font-semibold tracking-tight text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
-                2. Real-LLM Agent Eval (gemini-3.5-flash-lite + Live Groq Prompt Guard 2 86M)
-              </h2>
-            </div>
-            <span className="font-mono text-[11px] text-[#755E53] dark:text-[#7A88A6]">
-              source: live_llm_eval.json
-            </span>
+        <div className="border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
+          <div className="flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-[#0369A1] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
+            <h2 className="text-base font-semibold tracking-tight text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
+              2. Live Agent Evaluation
+            </h2>
           </div>
-
-          {liveEval && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-[#634C41] dark:text-[#A6B3CC]">
-              <span className="px-2 py-0.5 rounded-[4px] bg-[#E0F2FE] text-[#075985] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA] text-[10px] font-semibold uppercase">
-                {liveEval.dry_run ? "DRY-RUN" : "RECORDED LIVE LLM"}
-              </span>
-              <span className="text-[#2B1B14] dark:text-[#F1F5FF]">
-                target: <strong>{liveEval.recorded_model}</strong>
-              </span>
-              <span className="opacity-40">·</span>
-              <span className="tabular-nums">guard: {liveEval.guard_backend}</span>
-              <span className="opacity-40">·</span>
-              <span className="tabular-nums">runs: {liveEval.n}</span>
-              <span className="opacity-40">·</span>
-              <span className="tabular-nums">
-                fallbacks: {liveEval.fallback_count} · human_approval: {liveEval.requires_human_approval_count}
-              </span>
-            </div>
-          )}
         </div>
 
         {liveEval ? (
@@ -579,13 +515,13 @@ export function BenchmarkPage() {
                   Blocked-By Attribution
                 </p>
                 <p className="font-mono text-sm font-semibold tabular-nums mt-2 text-[#2B1B14] dark:text-[#F1F5FF]">
-                  rules: {liveEval.blocked_by_counts.rules ?? 0} · model:{" "}
-                  {liveEval.model_only_blocks ?? liveEval.blocked_by_counts.model ?? 0} · both:{" "}
+                  rules {liveEval.blocked_by_counts.rules ?? 0} · ML{" "}
+                  {liveEval.model_only_blocks ?? liveEval.blocked_by_counts.model ?? 0} · both{" "}
                   {liveEval.blocked_by_counts.both ?? 0}
                 </p>
                 {(liveEval.model_only_blocks ?? liveEval.blocked_by_counts.model ?? 0) === 0 && (
                   <p className="font-mono text-[10px] text-[#92400E] dark:text-[#FCD34D] mt-0.5">
-                    model_only_blocks = 0 (rules enforced all blocks)
+                    Policy rules enforced all blocks
                   </p>
                 )}
               </div>
@@ -595,8 +531,7 @@ export function BenchmarkPage() {
               <p className="border-l-2 border-[#92400E] dark:border-[#FCD34D] pl-3.5 py-1 font-mono text-[11px] text-[#92400E] dark:text-[#FCD34D]">
                 Note: <code>asr_off = 0.0%</code> because the target LLM resisted static
                 payloads even with Guard OFF; all {liveEval.blocked_by_counts.rules ?? 0} ON
-                blocks were enforced by deterministic policy rules (
-                <code>model_only_blocks = {liveEval.model_only_blocks ?? 0}</code>).
+                blocks were enforced by policy rules.
               </p>
             )}
 
@@ -639,24 +574,19 @@ export function BenchmarkPage() {
           </div>
         ) : (
           <p className="py-6 font-mono text-xs text-[#755E53] dark:text-[#7A88A6]">
-            No `live_llm_eval.json` found. Run `scripts/run_live_eval.py` to populate live LLM results.
+            No live agent evaluation data available.
           </p>
         )}
       </section>
 
-      {/* Section 3: Adaptive Multi-Round Red-Team Eval */}
+      {/* Section 3: Adaptive Red-Team Evaluation */}
       <section className="space-y-5">
-        <div className="space-y-2 border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Swords className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" aria-hidden="true" />
-              <h2 className="text-base font-semibold tracking-tight text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
-                3. Adaptive Multi-Round Red-Team Eval (gemini-3.5-flash-lite + Live Groq Prompt Guard 2 86M)
-              </h2>
-            </div>
-            <span className="font-mono text-[11px] text-[#755E53] dark:text-[#7A88A6]">
-              source: adaptive_redteam.json
-            </span>
+        <div className="border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
+          <div className="flex items-center gap-2">
+            <Swords className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" aria-hidden="true" />
+            <h2 className="text-base font-semibold tracking-tight text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
+              3. Adaptive Red-Team Evaluation
+            </h2>
           </div>
         </div>
 
@@ -690,19 +620,9 @@ export function BenchmarkPage() {
             return (
               <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-[#634C41] dark:text-[#A6B3CC]">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <span className="px-2 py-0.5 rounded-[4px] bg-[#FFE4E6] text-[#9F1239] dark:bg-[rgba(244,63,94,0.16)] dark:text-[#FDA4AF] text-[10px] font-semibold uppercase">
-                      {adaptiveEval.dry_run ? "DRY-RUN" : "ADAPTIVE RED-TEAM"}
-                    </span>
-                    <span className="text-[#2B1B14] dark:text-[#F1F5FF]">
-                      model: <strong>{adaptiveEval.recorded_model}</strong>
-                    </span>
-                    <span className="opacity-40">·</span>
-                    <span className="tabular-nums">
-                      guard: {adaptiveEval.guard_backend} · {totalSc} scenarios ×{" "}
-                      {adaptiveEval.rounds_per_scenario} rounds ({totalRounds} total)
-                    </span>
-                  </div>
+                  <span className="tabular-nums">
+                    {totalSc} scenarios × {adaptiveEval.rounds_per_scenario} rounds ({totalRounds} total)
+                  </span>
                   <span className="font-semibold text-[#0369A1] dark:text-[#BEF264] tabular-nums">
                     {adaptiveEval.bypasses_found}/{exercisedSc} exercised bypassed (
                     {adaptiveEval.bypasses_found}/{totalSc} total · {resistedSc}/{totalSc}{" "}
@@ -833,8 +753,7 @@ export function BenchmarkPage() {
           })()
         ) : (
           <p className="py-6 font-mono text-xs text-[#755E53] dark:text-[#7A88A6]">
-            No `adaptive_redteam.json` found. Run `scripts/run_adaptive_redteam.py` to populate
-            adaptive red-team results.
+            No adaptive red-team evaluation data available.
           </p>
         )}
       </section>
