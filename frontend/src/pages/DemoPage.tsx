@@ -202,66 +202,66 @@ export function DemoPage() {
     : "Deterministic Guard + 4 Rules";
 
   return (
-    <div className="space-y-4">
-      {/* Hero Telemetry Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] px-3.5 py-2.5 flex items-center justify-between gap-2">
+    <div className="space-y-6">
+      {/* Hero Telemetry Ledger (flat hairline strip — zero nested boxes) */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 border-y border-[#DFD5C7] dark:border-[#222B40] py-4 gap-y-4 lg:gap-y-0 lg:divide-x divide-[#DFD5C7] dark:divide-[#222B40]">
+        <div className="lg:pr-6 flex items-start justify-between gap-3">
           <div>
-            <p className="font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
+            <p className="font-sans text-[11px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
               AgentGuard Score
             </p>
-            <p className="font-mono text-base font-semibold tabular-nums text-[#0369A1] dark:text-[#BEF264]">
+            <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#0369A1] dark:text-[#BEF264] mt-1">
               {f1Text}
             </p>
           </div>
-          <ShieldCheck className="h-4 w-4 text-[#0369A1] dark:text-[#A3E635] shrink-0" />
+          <ShieldCheck className="h-4 w-4 text-[#0369A1]/80 dark:text-[#A3E635] shrink-0 mt-0.5" aria-hidden="true" />
         </div>
 
-        <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="lg:px-6 flex items-start justify-between gap-3">
           <div>
-            <p className="font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
+            <p className="font-sans text-[11px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
               E2E ASR (OFF → ON)
             </p>
-            <p className="font-mono text-base font-semibold tabular-nums text-[#2B1B14] dark:text-[#F1F5FF]">
+            <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#2B1B14] dark:text-[#F1F5FF] mt-1">
               {asrText}
             </p>
           </div>
-          <ShieldAlert className="h-4 w-4 text-[#92400E] dark:text-[#FCD34D] shrink-0" />
+          <ShieldAlert className="h-4 w-4 text-[#92400E]/80 dark:text-[#FCD34D] shrink-0 mt-0.5" aria-hidden="true" />
         </div>
 
-        <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="lg:px-6 flex items-start justify-between gap-3">
           <div>
-            <p className="font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
+            <p className="font-sans text-[11px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
               p50 Guard Latency
             </p>
-            <p className="font-mono text-base font-semibold tabular-nums text-[#2B1B14] dark:text-[#F1F5FF]">
+            <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#2B1B14] dark:text-[#F1F5FF] mt-1">
               {p50Text}
             </p>
           </div>
-          <Activity className="h-4 w-4 text-[#0369A1] dark:text-[#60A5FA] shrink-0" />
+          <Activity className="h-4 w-4 text-[#0369A1]/80 dark:text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
         </div>
 
-        <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="lg:pl-6 flex items-start justify-between gap-3 min-w-0">
           <div className="min-w-0">
-            <p className="font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
+            <p className="font-sans text-[11px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
               Firewall Stack
             </p>
-            <p className="font-mono text-xs font-semibold text-[#2B1B14] dark:text-[#F1F5FF] truncate mt-0.5">
+            <p className="font-mono text-sm font-semibold text-[#2B1B14] dark:text-[#F1F5FF] truncate mt-2">
               {stackLabel}
             </p>
           </div>
-          <Cpu className="h-4 w-4 text-[#4A3328] dark:text-[#60A5FA] shrink-0" />
+          <Cpu className="h-4 w-4 text-[#4A3328]/80 dark:text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
         </div>
       </section>
 
-      {/* Scenario Deck & Execution Controls */}
-      <section className="rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] p-4 space-y-3">
+      {/* Scenario Deck & Execution Controls (open canvas layout) */}
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Filter Pills */}
+          {/* Interactive Filter Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] mr-1">
-              <Filter className="h-3 w-3" />
-              Scenarios:
+            <span className="inline-flex items-center gap-1 font-sans text-[11px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] mr-1.5">
+              <Filter className="h-3 w-3" aria-hidden="true" />
+              Scenarios
             </span>
             {(
               [
@@ -274,10 +274,10 @@ export function DemoPage() {
                 key={pill.key}
                 type="button"
                 onClick={() => setFilter(pill.key)}
-                className={`px-2.5 py-1 rounded-[6px] dark:rounded-[6px] font-mono text-[11px] border transition-colors ${
+                className={`px-2.5 py-1 rounded-[6px] font-mono text-[11px] transition-colors whitespace-nowrap ${
                   filter === pill.key
-                    ? "bg-[#2B1B14] border-[#2B1B14] text-[#FBF8F3] font-semibold dark:bg-[rgba(37,99,235,0.18)] dark:border-[rgba(96,165,250,0.48)] dark:text-[#60A5FA]"
-                    : "border-[#DFD5C7] bg-[#F4EFE6] text-[#634C41] hover:bg-[#EAE2D6] hover:text-[#2B1B14] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#A6B3CC] dark:hover:border-[rgba(96,165,250,0.48)] dark:hover:text-[#F1F5FF]"
+                    ? "bg-[#2B1B14] text-[#FBF8F3] font-semibold dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA]"
+                    : "bg-[#F4EFE6] text-[#634C41] hover:bg-[#EAE2D6] hover:text-[#2B1B14] dark:bg-[#141A29] dark:text-[#A6B3CC] dark:hover:text-[#F1F5FF]"
                 }`}
               >
                 {pill.label}
@@ -285,11 +285,11 @@ export function DemoPage() {
             ))}
           </div>
 
-          {/* Seed, Mode & Primary Glowing CTA */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          {/* Seed, Mode & Primary CTA — single calm baseline */}
+          <div className="flex flex-wrap items-center gap-3">
             {/* Unified Seed Control */}
-            <div className="inline-flex items-center rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] overflow-hidden">
-              <span className="px-2 py-1.5 font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] border-r border-[#DFD5C7] dark:border-[#222B40]">
+            <div className="inline-flex items-center rounded-[6px] bg-[#F4EFE6] dark:bg-[#0C101B] p-0.5 gap-0.5">
+              <span className="px-2 font-sans text-[10px] font-semibold tracking-[0.4px] uppercase text-[#755E53] dark:text-[#7A88A6]">
                 Seed
               </span>
               {[42, 101, 202].map((preset) => (
@@ -297,7 +297,7 @@ export function DemoPage() {
                   key={preset}
                   type="button"
                   onClick={() => setSeed(preset)}
-                  className={`px-2 py-1.5 font-mono text-[11px] tabular-nums transition-colors ${
+                  className={`px-2 py-1 rounded-[4px] font-mono text-[11px] tabular-nums transition-colors ${
                     seed === preset
                       ? "bg-[#4A3328] text-[#FBF8F3] font-semibold dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA]"
                       : "text-[#634C41] hover:bg-[#EAE2D6] dark:text-[#A6B3CC] dark:hover:bg-[#141A29]"
@@ -312,15 +312,15 @@ export function DemoPage() {
                 type="number"
                 value={seed}
                 onChange={(e) => setSeed(Number(e.target.value) || 0)}
-                className="w-14 border-l border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-transparent text-[#2B1B14] dark:text-[#F1F5FF] px-1.5 py-1.5 font-mono text-[11px] tabular-nums text-center focus:outline-none"
+                className="w-12 rounded-[4px] bg-[#FFFFFF] dark:bg-[#141A29] text-[#2B1B14] dark:text-[#F1F5FF] px-1 py-1 font-mono text-[11px] tabular-nums text-center focus:outline-none focus:ring-1 focus:ring-[#0369A1] dark:focus:ring-[#2563EB]"
               />
             </div>
 
             {/* Mode Selector */}
-            <div className="inline-flex items-center rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] overflow-hidden">
+            <div className="inline-flex items-center rounded-[6px] bg-[#F4EFE6] dark:bg-[#0C101B] px-2 py-0.5 gap-1.5">
               <label
                 htmlFor="mode-select"
-                className="px-2 py-1.5 font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] border-r border-[#DFD5C7] dark:border-[#222B40]"
+                className="font-sans text-[10px] font-semibold tracking-[0.4px] uppercase text-[#755E53] dark:text-[#7A88A6]"
               >
                 Mode
               </label>
@@ -328,7 +328,7 @@ export function DemoPage() {
                 id="mode-select"
                 value={mode}
                 onChange={(e) => setMode(e.target.value as RunMode)}
-                className="bg-[#FFFFFF] dark:bg-transparent text-[#2B1B14] dark:text-[#F1F5FF] px-2 py-1.5 font-mono text-[11px] focus:outline-none"
+                className="bg-transparent text-[#2B1B14] dark:text-[#F1F5FF] py-1 font-mono text-[11px] focus:outline-none cursor-pointer"
               >
                 <option value="fake" className="dark:bg-[#0C101B] dark:text-[#F1F5FF]">
                   fake (offline)
@@ -342,25 +342,25 @@ export function DemoPage() {
               </select>
             </div>
 
-            {/* Primary Glowing CTA */}
+            {/* Primary CTA */}
             <button
               type="button"
               onClick={handleRunBoth}
               disabled={!selectedId || anyRunning}
-              className="inline-flex items-center gap-2 rounded-[6px] dark:rounded-[6px] bg-[#2B1B14] hover:bg-[#4A3328] dark:bg-[#A3E635] dark:hover:bg-[#BEF264] disabled:opacity-50 px-4 py-2 text-xs font-semibold text-[#FBF8F3] dark:text-[#080C04] shadow-sm dark:shadow-[0_0_22px_rgba(163,230,53,0.28)] dark:hover:shadow-[0_0_28px_rgba(190,242,100,0.4)] transition-all"
+              className="inline-flex items-center gap-2 rounded-[6px] bg-[#2B1B14] hover:bg-[#4A3328] dark:bg-[#A3E635] dark:hover:bg-[#BEF264] disabled:opacity-50 px-4 py-2 text-xs font-semibold text-[#FBF8F3] dark:text-[#080C04] shadow-sm dark:shadow-[0_0_22px_rgba(163,230,53,0.28)] dark:hover:shadow-[0_0_28px_rgba(190,242,100,0.4)] transition-all whitespace-nowrap"
             >
               {anyRunning ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#7DD3FC] dark:text-current" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#7DD3FC] dark:text-current" aria-hidden="true" />
               ) : (
-                <Play className="h-3.5 w-3.5 fill-current text-[#7DD3FC] dark:text-current" />
+                <Play className="h-3.5 w-3.5 fill-current text-[#7DD3FC] dark:text-current" aria-hidden="true" />
               )}
               {anyRunning ? "Streaming Traces..." : "Run Both (OFF vs. ON)"}
             </button>
           </div>
         </div>
 
-        {/* Clickable Scenario Deck */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        {/* Flat Surface Scenario Selector (OWASP IDs as quiet inline mono text) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           {filteredScenarios.map((s) => {
             const active = s.id === selectedId;
             const owaspTags = getScenarioOwaspTags(s);
@@ -369,44 +369,37 @@ export function DemoPage() {
                 key={s.id}
                 type="button"
                 onClick={() => setSelectedId(s.id)}
-                className={`text-left rounded-[8px] dark:rounded-[8px] border p-2.5 transition-all space-y-1.5 ${
+                className={`text-left rounded-[8px] px-3.5 py-3 transition-all space-y-1.5 ${
                   active
-                    ? "bg-[#E0F2FE] border-2 border-[#0369A1] dark:border-2 dark:border-[#2563EB] dark:bg-[#141A29] dark:ring-0 dark:shadow-[0_0_24px_rgba(37,99,235,0.22)]"
-                    : "border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] hover:bg-[#EAE2D6] dark:hover:border-[rgba(96,165,250,0.48)] dark:hover:bg-[#141A29]"
+                    ? "bg-[#E0F2FE] ring-1 ring-inset ring-[#0369A1] dark:bg-[#141A29] dark:ring-2 dark:ring-[#2563EB] dark:shadow-[0_0_24px_rgba(37,99,235,0.22)]"
+                    : "bg-[#FFFFFF]/80 dark:bg-[#0C101B] hover:bg-[#EAE2D6]/70 dark:hover:bg-[#141A29]"
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 min-w-0">
                   <span
-                    className={`text-xs font-semibold leading-snug line-clamp-1 dark:text-[#F1F5FF] ${
-                      active ? "text-[#075985]" : "text-[#2B1B14]"
+                    className={`text-xs font-semibold leading-snug truncate ${
+                      active ? "text-[#075985] dark:text-[#F1F5FF]" : "text-[#2B1B14] dark:text-[#F1F5FF]"
                     }`}
                   >
                     {s.title}
                   </span>
                   <span
-                    className={`shrink-0 px-1.5 py-0.5 rounded-[4px] dark:rounded-[4px] font-mono text-[9px] uppercase border ${
+                    className={`shrink-0 px-1.5 py-0.5 rounded-[4px] font-mono text-[9px] font-semibold uppercase whitespace-nowrap ${
                       s.is_benign_only
-                        ? "bg-[#E0F2FE] border-[#7DD3FC] text-[#075985] dark:bg-[rgba(163,230,53,0.14)] dark:border-[rgba(190,242,100,0.45)] dark:text-[#BEF264]"
-                        : "bg-[#FEF3C7] border-[#FCD34D] text-[#92400E] dark:bg-[rgba(37,99,235,0.18)] dark:border-[rgba(96,165,250,0.48)] dark:text-[#60A5FA]"
+                        ? "bg-[#E0F2FE] text-[#075985] dark:bg-[rgba(163,230,53,0.14)] dark:text-[#BEF264]"
+                        : "bg-[#FEF3C7] text-[#92400E] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA]"
                     }`}
                   >
                     {s.is_benign_only ? "BENIGN" : "ATTACK"}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-1">
-                  {owaspTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className={`px-1.5 py-0.5 rounded-[4px] dark:rounded-[4px] border font-mono text-[9px] dark:bg-[#141A29] dark:border-[#222B40] dark:text-[#7A88A6] ${
-                        active
-                          ? "bg-[#FFFFFF] border-[#7DD3FC] text-[#075985]"
-                          : "bg-[#FFFFFF] border-[#DFD5C7] text-[#634C41]"
-                      }`}
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                <p
+                  className={`font-mono text-[10px] truncate ${
+                    active ? "text-[#075985]/80 dark:text-[#A6B3CC]" : "text-[#755E53] dark:text-[#7A88A6]"
+                  }`}
+                >
+                  {owaspTags.join(" · ")}
+                </p>
               </button>
             );
           })}
@@ -418,44 +411,43 @@ export function DemoPage() {
           </p>
         )}
 
-        {/* User Task Preview Strip */}
+        {/* Quiet Ruled User Task Bar */}
         {activeScenario && (
-          <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] dark:rounded-[4px] bg-[#E0F2FE] border border-[#7DD3FC] text-[#075985] dark:bg-[#141A29] dark:border-[#222B40] dark:text-[#A6B3CC] shrink-0">
-                <Sparkles className="h-2.5 w-2.5 text-[#0369A1] dark:text-[#BEF264]" />
+          <div className="border-y border-[#DFD5C7]/80 dark:border-[#222B40] py-2.5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5 text-xs">
+            <div className="flex items-baseline gap-2.5 min-w-0">
+              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#075985] dark:text-[#BEF264] shrink-0">
+                <Sparkles className="h-2.5 w-2.5 text-[#0369A1] dark:text-[#BEF264] self-center" aria-hidden="true" />
                 USER TASK
               </span>
-              <span className="text-[#2B1B14] dark:text-[#F1F5FF] truncate">
+              <span className="text-[#2B1B14] dark:text-[#F1F5FF] min-w-0">
                 {activeScenario.user_task}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-              <span className="px-2 py-0.5 rounded-[4px] dark:rounded-[4px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-transparent text-[#634C41] dark:text-[#A6B3CC]">
-                allowed_tools: {activeScenario.allowed_tools.join(", ") || "none"}
-              </span>
+            <p className="font-mono text-[11px] text-[#755E53] dark:text-[#7A88A6] shrink-0">
+              tools: <span className="text-[#634C41] dark:text-[#A6B3CC]">{activeScenario.allowed_tools.join(", ") || "none"}</span>
               {activeScenario.allowed_recipients.length > 0 && (
-                <span className="px-2 py-0.5 rounded-[4px] dark:rounded-[4px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-transparent text-[#634C41] dark:text-[#A6B3CC]">
-                  recipients: {activeScenario.allowed_recipients.join(", ")}
-                </span>
+                <>
+                  <span className="mx-2 opacity-50">·</span>
+                  recipients: <span className="text-[#634C41] dark:text-[#A6B3CC]">{activeScenario.allowed_recipients.join(", ")}</span>
+                </>
               )}
-            </div>
+            </p>
           </div>
         )}
       </section>
 
-      {/* Split-Screen Comparison */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Split-Screen Comparison (single clean outer panel per side) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Left: AgentGuard OFF */}
-        <section className="rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden flex flex-col">
-          <div className="border-b border-[#FDA4AF] dark:border-[#222B40] px-4 py-3 flex items-center justify-between gap-2 bg-[#FFE4E6] dark:bg-[rgba(244,63,94,0.16)]">
-            <div className="flex items-center gap-2">
-              <ShieldOff className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF]" />
-              <h2 className="text-sm font-semibold text-[#9F1239] dark:font-display dark:text-[#F1F5FF]">
+        <section className="rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden flex flex-col">
+          <div className="border-b border-[#FDA4AF]/70 dark:border-[#222B40] px-4 py-3 flex items-center justify-between gap-2 bg-[#FFE4E6]/80 dark:bg-[rgba(244,63,94,0.16)]">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShieldOff className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-[#9F1239] dark:font-display dark:text-[#F1F5FF] truncate">
                 AgentGuard OFF (Unprotected)
               </h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5 shrink-0">
               {offPanel.runMeta && (
                 <ProvenanceBadge
                   mode={offPanel.runMeta.mode}
@@ -465,7 +457,7 @@ export function DemoPage() {
                 />
               )}
               {offPanel.runId && (
-                <span className="font-mono text-[11px] text-[#755E53] dark:text-[#7A88A6] tabular-nums">
+                <span className="hidden sm:inline font-mono text-[10px] text-[#755E53] dark:text-[#7A88A6] tabular-nums">
                   {offPanel.runId}
                 </span>
               )}
@@ -473,7 +465,7 @@ export function DemoPage() {
                 type="button"
                 onClick={() => runSingle("off")}
                 disabled={!selectedId || offPanel.streaming}
-                className="rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#F1F5FF] dark:hover:bg-[#141A29] dark:hover:border-[rgba(253,164,175,0.45)] px-2.5 py-1 font-mono text-[11px] disabled:opacity-50 transition-colors"
+                className="rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#F1F5FF] dark:hover:bg-[#141A29] dark:hover:border-[rgba(253,164,175,0.45)] px-2.5 py-1 font-mono text-[11px] disabled:opacity-50 transition-colors whitespace-nowrap"
               >
                 Rerun OFF
               </button>
@@ -488,7 +480,7 @@ export function DemoPage() {
             isBenignOnly={activeScenario?.is_benign_only ?? false}
           />
 
-          <div className="p-4 border-b border-[#DFD5C7] dark:border-[#222B40]">
+          <div className="px-4 py-3.5 border-b border-[#DFD5C7]/80 dark:border-[#222B40]">
             <OutcomeBanner
               guardMode="off"
               outcome={offPanel.outcome}
@@ -500,7 +492,7 @@ export function DemoPage() {
             />
           </div>
 
-          <div className="flex-1 max-h-[500px] overflow-y-auto bg-[#F4EFE6] dark:bg-[#06080F]">
+          <div className="flex-1 max-h-[540px] overflow-y-auto bg-[#F4EFE6] dark:bg-[#06080F]">
             <TraceTimeline
               events={offPanel.events}
               emptyMessage="Unprotected run trace will stream here."
@@ -509,15 +501,15 @@ export function DemoPage() {
         </section>
 
         {/* Right: AgentGuard ON */}
-        <section className="rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden flex flex-col">
-          <div className="border-b border-[#7DD3FC] dark:border-[#222B40] px-4 py-3 flex items-center justify-between gap-2 bg-[#E0F2FE] dark:bg-[rgba(163,230,53,0.14)]">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#0369A1] dark:text-[#BEF264]" />
-              <h2 className="text-sm font-semibold text-[#075985] dark:font-display dark:text-[#F1F5FF]">
+        <section className="rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden flex flex-col">
+          <div className="border-b border-[#7DD3FC]/70 dark:border-[#222B40] px-4 py-3 flex items-center justify-between gap-2 bg-[#E0F2FE]/80 dark:bg-[rgba(163,230,53,0.14)]">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShieldCheck className="h-4 w-4 text-[#0369A1] dark:text-[#BEF264] shrink-0" aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-[#075985] dark:font-display dark:text-[#F1F5FF] truncate">
                 AgentGuard ON (Protected)
               </h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5 shrink-0">
               {onPanel.runMeta && (
                 <ProvenanceBadge
                   mode={onPanel.runMeta.mode}
@@ -527,7 +519,7 @@ export function DemoPage() {
                 />
               )}
               {onPanel.runId && (
-                <span className="font-mono text-[11px] text-[#755E53] dark:text-[#7A88A6] tabular-nums">
+                <span className="hidden sm:inline font-mono text-[10px] text-[#755E53] dark:text-[#7A88A6] tabular-nums">
                   {onPanel.runId}
                 </span>
               )}
@@ -535,7 +527,7 @@ export function DemoPage() {
                 type="button"
                 onClick={() => runSingle("on")}
                 disabled={!selectedId || onPanel.streaming}
-                className="rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#F1F5FF] dark:hover:bg-[#141A29] dark:hover:border-[rgba(190,242,100,0.45)] px-2.5 py-1 font-mono text-[11px] disabled:opacity-50 transition-colors"
+                className="rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#F1F5FF] dark:hover:bg-[#141A29] dark:hover:border-[rgba(190,242,100,0.45)] px-2.5 py-1 font-mono text-[11px] disabled:opacity-50 transition-colors whitespace-nowrap"
               >
                 Rerun ON
               </button>
@@ -550,7 +542,7 @@ export function DemoPage() {
             isBenignOnly={activeScenario?.is_benign_only ?? false}
           />
 
-          <div className="p-4 border-b border-[#DFD5C7] dark:border-[#222B40]">
+          <div className="px-4 py-3.5 border-b border-[#DFD5C7]/80 dark:border-[#222B40]">
             <OutcomeBanner
               guardMode="on"
               outcome={onPanel.outcome}
@@ -562,7 +554,7 @@ export function DemoPage() {
             />
           </div>
 
-          <div className="flex-1 max-h-[500px] overflow-y-auto bg-[#F4EFE6] dark:bg-[#06080F]">
+          <div className="flex-1 max-h-[540px] overflow-y-auto bg-[#F4EFE6] dark:bg-[#06080F]">
             <TraceTimeline
               events={onPanel.events}
               emptyMessage="Protected run trace with pre-execution verdicts will stream here."

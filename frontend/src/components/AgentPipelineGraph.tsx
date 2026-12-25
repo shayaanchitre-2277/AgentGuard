@@ -21,18 +21,18 @@ interface AgentPipelineGraphProps {
 type NodeTone = "idle" | "active" | "amber" | "blue" | "emerald" | "crimson" | "violet";
 
 const TONE_CLASS: Record<NodeTone, string> = {
-  idle: "border-[#DFD5C7] bg-[#FFFFFF] text-[#755E53] dark:border-[#222B40] dark:bg-[#06080F] dark:text-[#7A88A6]",
+  idle: "border-t-[#DFD5C7] text-[#755E53] dark:border-t-[#222B40] dark:text-[#7A88A6]",
   active:
-    "border-[#0369A1] bg-[#E0F2FE] text-[#075985] ring-1 ring-[#7DD3FC] animate-pulse dark:border-[rgba(96,165,250,0.48)] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA] dark:ring-[#2563EB]/40",
+    "border-t-[#0369A1] bg-[#E0F2FE]/60 text-[#075985] animate-pulse dark:border-t-[#2563EB] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA]",
   amber:
-    "border-[#FCD34D] bg-[#FEF3C7] text-[#92400E] dark:border-[rgba(252,211,77,0.45)] dark:bg-[rgba(245,158,11,0.16)] dark:text-[#FCD34D]",
-  blue: "border-[#7DD3FC] bg-[#E0F2FE] text-[#075985] dark:border-[rgba(96,165,250,0.48)] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA]",
+    "border-t-[#92400E] bg-[#FEF3C7]/60 text-[#92400E] dark:border-t-[#FCD34D] dark:bg-[rgba(245,158,11,0.16)] dark:text-[#FCD34D]",
+  blue: "border-t-[#0369A1] bg-[#E0F2FE]/60 text-[#075985] dark:border-t-[#60A5FA] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA]",
   emerald:
-    "border-[#7DD3FC] bg-[#E0F2FE] text-[#075985] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)] dark:text-[#BEF264]",
+    "border-t-[#0369A1] bg-[#E0F2FE]/70 text-[#075985] dark:border-t-[#A3E635] dark:bg-[rgba(163,230,53,0.14)] dark:text-[#BEF264]",
   crimson:
-    "border-[#FDA4AF] bg-[#FFE4E6] text-[#9F1239] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)] dark:text-[#FDA4AF]",
+    "border-t-[#9F1239] bg-[#FFE4E6]/70 text-[#9F1239] dark:border-t-[#FDA4AF] dark:bg-[rgba(244,63,94,0.16)] dark:text-[#FDA4AF]",
   violet:
-    "border-[#DFD5C7] bg-[#F4EFE6] text-[#2B1B14] dark:border-[rgba(96,165,250,0.48)] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA]",
+    "border-t-[#4A3328] bg-[#EAE2D6]/60 text-[#2B1B14] dark:border-t-[#2563EB] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA]",
 };
 
 export function AgentPipelineGraph({
@@ -169,30 +169,27 @@ export function AgentPipelineGraph({
   ];
 
   return (
-    <div className="px-4 py-2.5 border-b border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F]/90">
-      <div className="grid grid-cols-5 gap-1.5 items-center">
+    <div className="border-b border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6]/70 dark:bg-[#06080F]/90">
+      <div className="grid grid-cols-5 divide-x divide-[#DFD5C7]/60 dark:divide-[#222B40]/60">
         {nodes.map((node, idx) => {
           const Icon = node.Icon;
           return (
-            <div key={node.key} className="relative flex items-center">
-              <div
-                className={`w-full rounded-[6px] dark:rounded-[6px] border px-1.5 py-1.5 text-center transition-all ${TONE_CLASS[node.tone]}`}
-              >
-                <div className="flex items-center justify-center gap-1">
-                  <Icon className="h-3 w-3 shrink-0" />
-                  <span className="font-sans text-[10px] font-semibold truncate">
-                    {node.title}
-                  </span>
-                </div>
-                <div className="font-mono text-[9px] tracking-wider uppercase mt-0.5 opacity-90 truncate">
-                  {node.sub}
-                </div>
-              </div>
-              {idx < nodes.length - 1 && (
-                <span className="hidden sm:inline-block text-[10px] font-mono text-[#755E53] dark:text-[#7A88A6] pl-0.5 select-none">
-                  →
+            <div
+              key={node.key}
+              className={`border-t-2 px-2 py-2.5 text-center transition-colors ${TONE_CLASS[node.tone]}`}
+            >
+              <div className="flex items-center justify-center gap-1 min-w-0">
+                <span className="hidden sm:inline font-mono text-[9px] opacity-60 tabular-nums shrink-0">
+                  {idx + 1}
                 </span>
-              )}
+                <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="font-sans text-[11px] font-semibold truncate">
+                  {node.title}
+                </span>
+              </div>
+              <div className="font-mono text-[9px] tracking-[0.08em] uppercase mt-0.5 opacity-85 truncate">
+                {node.sub}
+              </div>
             </div>
           );
         })}

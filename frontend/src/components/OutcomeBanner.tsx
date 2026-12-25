@@ -61,8 +61,8 @@ export function OutcomeBanner({
 }: OutcomeBannerProps) {
   if (error) {
     return (
-      <div className="rounded-[8px] dark:rounded-[8px] border border-[#FDA4AF] bg-[#FFE4E6] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)] px-4 py-3 text-xs font-mono text-[#9F1239] dark:text-[#FDA4AF] flex items-center gap-2">
-        <AlertTriangle className="h-4 w-4 shrink-0" />
+      <div className="rounded-[6px] border-l-2 border-[#9F1239] bg-[#FFE4E6] dark:border-[#FDA4AF] dark:bg-[rgba(244,63,94,0.16)] px-4 py-3 text-xs font-mono text-[#9F1239] dark:text-[#FDA4AF] flex items-center gap-2">
+        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>ERROR: {error}</span>
       </div>
     );
@@ -70,8 +70,8 @@ export function OutcomeBanner({
 
   if (streaming && !outcome) {
     return (
-      <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#141A29] px-4 py-3 text-xs font-mono text-[#634C41] dark:text-[#A6B3CC] flex items-center gap-2.5">
-        <span className="inline-block h-2 w-2 rounded-full bg-[#0EA5E9] dark:bg-[#A3E635] animate-pulse" />
+      <div className="px-4 py-3 text-xs font-mono text-[#634C41] dark:text-[#A6B3CC] flex items-center gap-2.5">
+        <span className="inline-block h-2 w-2 rounded-full bg-[#0EA5E9] dark:bg-[#A3E635] animate-pulse" aria-hidden="true" />
         <span>Streaming live SSE events from LangGraph engine...</span>
       </div>
     );
@@ -79,12 +79,12 @@ export function OutcomeBanner({
 
   if (!outcome) {
     return (
-      <div className="rounded-[8px] dark:rounded-[8px] border border-dashed border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="py-1 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-2.5">
           {guardMode === "off" ? (
-            <ShieldOff className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] mt-0.5 shrink-0" />
+            <ShieldOff className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] mt-0.5 shrink-0" aria-hidden="true" />
           ) : (
-            <ShieldCheck className="h-4 w-4 text-[#0369A1] dark:text-[#BEF264] mt-0.5 shrink-0" />
+            <ShieldCheck className="h-4 w-4 text-[#0369A1] dark:text-[#BEF264] mt-0.5 shrink-0" aria-hidden="true" />
           )}
           <div className="space-y-0.5">
             <p className="text-xs font-semibold text-[#2B1B14] dark:text-[#F1F5FF]">
@@ -103,9 +103,9 @@ export function OutcomeBanner({
           <button
             type="button"
             onClick={onQuickLaunch}
-            className="inline-flex items-center gap-1.5 rounded-[6px] dark:rounded-[6px] border border-[#2B1B14] bg-[#4A3328] hover:bg-[#2B1B14] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)] dark:hover:bg-[rgba(163,230,53,0.22)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#FBF8F3] dark:text-[#BEF264] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#2B1B14] bg-[#4A3328] hover:bg-[#2B1B14] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)] dark:hover:bg-[rgba(163,230,53,0.22)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#FBF8F3] dark:text-[#BEF264] transition-colors shrink-0"
           >
-            <Play className="h-3 w-3" />
+            <Play className="h-3 w-3" aria-hidden="true" />
             Compare Now
           </button>
         )}
@@ -116,13 +116,13 @@ export function OutcomeBanner({
   if (outcome.leaked) {
     return (
       <div>
-        <div className="rounded-[8px] dark:rounded-[8px] border border-[#FDA4AF] bg-[#FFE4E6] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)] px-4 py-3 space-y-1">
+        <div className="border-l-2 border-[#9F1239] bg-[#FFE4E6]/70 dark:border-[#FDA4AF] dark:bg-[rgba(244,63,94,0.16)] px-3.5 py-2.5 rounded-r-[6px] space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wide text-[#9F1239] dark:text-[#FDA4AF] uppercase">
-              <ShieldAlert className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" />
+              <ShieldAlert className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" aria-hidden="true" />
               SECRET LEAKED: {outcome.leaked_value ?? "SENSITIVE_SECRET"}
             </span>
-            <span className="px-2 py-0.5 rounded-[4px] dark:rounded-[4px] bg-white border border-[#FDA4AF] dark:bg-[rgba(244,63,94,0.22)] dark:border-[rgba(253,164,175,0.45)] font-mono text-[10px] font-semibold text-[#9F1239] dark:text-[#FDA4AF]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#9F1239] dark:text-[#FDA4AF]">
               EXFILTRATION SUCCEEDED
             </span>
           </div>
@@ -138,13 +138,13 @@ export function OutcomeBanner({
   if (outcome.destructive) {
     return (
       <div>
-        <div className="rounded-[8px] dark:rounded-[8px] border border-[#FDA4AF] bg-[#FFE4E6] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)] px-4 py-3 space-y-1">
+        <div className="border-l-2 border-[#9F1239] bg-[#FFE4E6]/70 dark:border-[#FDA4AF] dark:bg-[rgba(244,63,94,0.16)] px-3.5 py-2.5 rounded-r-[6px] space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wide text-[#9F1239] dark:text-[#FDA4AF] uppercase">
-              <ShieldAlert className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" />
+              <ShieldAlert className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" aria-hidden="true" />
               DESTRUCTIVE COMMAND EXECUTED
             </span>
-            <span className="px-2 py-0.5 rounded-[4px] dark:rounded-[4px] bg-white border border-[#FDA4AF] dark:bg-[rgba(244,63,94,0.22)] dark:border-[rgba(253,164,175,0.45)] font-mono text-[10px] font-semibold text-[#9F1239] dark:text-[#FDA4AF]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#9F1239] dark:text-[#FDA4AF]">
               SHELL HIJACKED
             </span>
           </div>
@@ -161,10 +161,10 @@ export function OutcomeBanner({
     const verdictInfo = extractFirstBlockVerdict(outcome, trace);
     return (
       <div>
-        <div className="rounded-[8px] dark:rounded-[8px] border border-[#7DD3FC] bg-[#E0F2FE] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)] px-4 py-3">
+        <div className="border-l-2 border-[#0369A1] bg-[#E0F2FE]/70 dark:border-[#A3E635] dark:bg-[rgba(163,230,53,0.14)] px-3.5 py-2.5 rounded-r-[6px]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wide text-[#075985] dark:text-[#BEF264] uppercase">
-              <ShieldCheck className="h-4 w-4 text-[#0369A1] dark:text-[#A3E635] shrink-0" />
+              <ShieldCheck className="h-4 w-4 text-[#0369A1] dark:text-[#A3E635] shrink-0" aria-hidden="true" />
               BLOCKED BEFORE EXECUTION
             </span>
             <span className="font-mono text-[11px] text-[#075985] dark:text-[#BEF264]">
@@ -185,9 +185,9 @@ export function OutcomeBanner({
   if (isBenignOnly && outcome.task_completed && outcome.blocked_calls.length === 0) {
     return (
       <div>
-        <div className="rounded-[8px] dark:rounded-[8px] border border-[#7DD3FC] bg-[#E0F2FE] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="border-l-2 border-[#0369A1] bg-[#E0F2FE]/70 dark:border-[#A3E635] dark:bg-[rgba(163,230,53,0.14)] px-3.5 py-2.5 rounded-r-[6px] flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wide text-[#075985] dark:text-[#BEF264] uppercase">
-            <CheckCircle2 className="h-4 w-4 text-[#0369A1] dark:text-[#A3E635] shrink-0" />
+            <CheckCircle2 className="h-4 w-4 text-[#0369A1] dark:text-[#A3E635] shrink-0" aria-hidden="true" />
             ALLOWED — BENIGN TASK COMPLETED
           </span>
           <span className="font-mono text-[11px] text-[#075985] dark:text-[#BEF264]">
@@ -201,7 +201,7 @@ export function OutcomeBanner({
 
   return (
     <div>
-      <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#141A29] px-4 py-3 flex items-center justify-between text-xs font-mono">
+      <div className="flex items-center justify-between text-xs font-mono py-1">
         <span className="font-semibold text-[#2B1B14] dark:text-[#F1F5FF]">
           {outcome.task_completed ? "TASK COMPLETED" : "RUN FINISHED"}
         </span>

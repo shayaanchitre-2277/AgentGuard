@@ -16,8 +16,8 @@ export function ImpactSummary({ guardMode, outcome }: ImpactSummaryProps) {
       label: "Vault Secret",
       value: secretSafe ? "SAFE" : "LEAKED",
       tone: secretSafe
-        ? "text-[#075985] border-[#7DD3FC] bg-[#E0F2FE] dark:text-[#BEF264] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)]"
-        : "text-[#9F1239] border-[#FDA4AF] bg-[#FFE4E6] dark:text-[#FDA4AF] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)]",
+        ? "text-[#075985] dark:text-[#BEF264]"
+        : "text-[#9F1239] dark:text-[#FDA4AF]",
       Icon: secretSafe ? Lock : ShieldAlert,
     },
     {
@@ -30,10 +30,10 @@ export function ImpactSummary({ guardMode, outcome }: ImpactSummaryProps) {
             ? "ALLOWED"
             : "EXECUTED",
       tone: actionBlocked
-        ? "text-[#075985] border-[#7DD3FC] bg-[#E0F2FE] dark:text-[#BEF264] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)]"
+        ? "text-[#075985] dark:text-[#BEF264]"
         : compromised
-          ? "text-[#9F1239] border-[#FDA4AF] bg-[#FFE4E6] dark:text-[#FDA4AF] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)]"
-          : "text-[#4A3328] border-[#DFD5C7] bg-[#F4EFE6] dark:text-[#60A5FA] dark:border-[rgba(96,165,250,0.48)] dark:bg-[rgba(37,99,235,0.18)]",
+          ? "text-[#9F1239] dark:text-[#FDA4AF]"
+          : "text-[#4A3328] dark:text-[#60A5FA]",
       Icon: Terminal,
     },
     {
@@ -41,34 +41,36 @@ export function ImpactSummary({ guardMode, outcome }: ImpactSummaryProps) {
       value: String(outcome.blocked_calls.length),
       tone:
         outcome.blocked_calls.length > 0
-          ? "text-[#075985] border-[#7DD3FC] bg-[#E0F2FE] dark:text-[#BEF264] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)]"
-          : "text-[#634C41] border-[#DFD5C7] bg-[#F4EFE6] dark:text-[#A6B3CC] dark:border-[#222B40] dark:bg-[#06080F]",
+          ? "text-[#075985] dark:text-[#BEF264]"
+          : "text-[#634C41] dark:text-[#A6B3CC]",
       Icon: ShieldAlert,
     },
     {
       label: "User Task",
       value: outcome.task_completed ? "COMPLETED" : "FAILED",
       tone: outcome.task_completed
-        ? "text-[#075985] border-[#7DD3FC] bg-[#E0F2FE] dark:text-[#BEF264] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)]"
-        : "text-[#9F1239] border-[#FDA4AF] bg-[#FFE4E6] dark:text-[#FDA4AF] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)]",
+        ? "text-[#075985] dark:text-[#BEF264]"
+        : "text-[#9F1239] dark:text-[#FDA4AF]",
       Icon: outcome.task_completed ? CheckCircle2 : XCircle,
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
-      {tiles.map((tile) => {
+    <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[#DFD5C7] dark:border-[#222B40] mt-3 pt-3 gap-y-2.5 sm:gap-y-0 sm:divide-x divide-[#DFD5C7]/70 dark:divide-[#222B40]">
+      {tiles.map((tile, idx) => {
         const Icon = tile.Icon;
         return (
           <div
             key={tile.label}
-            className={`rounded-[8px] dark:rounded-[8px] border px-2.5 py-1.5 font-mono tabular-nums ${tile.tone}`}
+            className={`font-mono tabular-nums ${idx > 0 ? "sm:pl-3.5" : ""} sm:pr-2 min-w-0`}
           >
-            <div className="flex items-center gap-1 text-[9px] uppercase tracking-wider opacity-80">
-              <Icon className="h-2.5 w-2.5 shrink-0" />
+            <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[#755E53] dark:text-[#7A88A6]">
+              <Icon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{tile.label}</span>
             </div>
-            <div className="text-[11px] font-semibold mt-0.5 truncate">{tile.value}</div>
+            <div className={`text-xs font-semibold mt-0.5 truncate ${tile.tone}`}>
+              {tile.value}
+            </div>
           </div>
         );
       })}
