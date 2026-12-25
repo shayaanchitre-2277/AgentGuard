@@ -20,7 +20,7 @@ export function ProvenanceBadge({
 }: ProvenanceBadgeProps) {
   if (mode === "replay" && recordedModel) {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded border border-violet-500/40 bg-violet-500/12 font-mono text-[10px] font-semibold text-violet-700 dark:text-violet-300">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] dark:rounded-[4px] border border-[#7DD3FC] bg-[#E0F2FE] dark:border-[rgba(96,165,250,0.48)] dark:bg-[rgba(37,99,235,0.18)] font-mono text-[10px] font-semibold text-[#075985] dark:text-[#60A5FA]">
         Replay of Real Run · {recordedModel} · {formatShortDate(recordedAt)}
       </span>
     );
@@ -28,14 +28,14 @@ export function ProvenanceBadge({
 
   if (mode === "live") {
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/12 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+      <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] dark:rounded-[4px] border border-[#2B1B14] bg-[#2B1B14] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)] font-mono text-[10px] font-semibold text-[#FBF8F3] dark:text-[#BEF264]">
         Live Run ({guardBackend || "live"})
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded border border-slate-300 dark:border-[#27272A] bg-slate-100 dark:bg-[#18181B] font-mono text-[10px] font-semibold text-slate-600 dark:text-zinc-400">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] dark:rounded-[4px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#141A29] font-mono text-[10px] font-semibold text-[#634C41] dark:text-[#A6B3CC]">
       Offline Simulation (Fake)
     </span>
   );

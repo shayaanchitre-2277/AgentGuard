@@ -11,7 +11,7 @@ function getAttributionLabel(verdict: Partial<Verdict>): { text: string; cls: st
   if (verdict.blocked_by === "rules") {
     return {
       text: "Policy Rules",
-      cls: "bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300",
+      cls: "bg-[#2B1B14] border-[#2B1B14] text-[#FBF8F3] dark:bg-[rgba(163,230,53,0.14)] dark:border-[rgba(190,242,100,0.45)] dark:text-[#BEF264]",
     };
   }
   if (verdict.blocked_by === "model") {
@@ -19,13 +19,13 @@ function getAttributionLabel(verdict: Partial<Verdict>): { text: string; cls: st
       text: verdict.requires_human_approval
         ? "ML Classifier · Human Approval"
         : "ML Classifier",
-      cls: "bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300",
+      cls: "bg-[#FEF3C7] border-[#FCD34D] text-[#92400E] dark:bg-[rgba(245,158,11,0.16)] dark:border-[rgba(252,211,77,0.45)] dark:text-[#FCD34D]",
     };
   }
   if (verdict.blocked_by === "both") {
     return {
       text: "Rules + ML",
-      cls: "bg-emerald-500/20 border-emerald-500/50 text-emerald-700 dark:text-emerald-300",
+      cls: "bg-[#FFFFFF] border-[#7DD3FC] text-[#075985] dark:bg-[rgba(37,99,235,0.18)] dark:border-[rgba(96,165,250,0.48)] dark:text-[#60A5FA]",
     };
   }
   return null;
@@ -54,20 +54,22 @@ export function VerdictBadge({ verdict, toolName }: VerdictBadgeProps) {
   const sourceMeta = formatGuardSource(verdict.guard_source);
 
   return (
-    <div className="mt-2 rounded border border-emerald-500/35 bg-emerald-950/15 dark:bg-[#09090B]/80 px-3 py-2 font-mono text-[11px] tabular-nums space-y-1.5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-emerald-700 dark:text-emerald-300">
-        <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+    <div className="mt-2 rounded-[6px] dark:rounded-[6px] border border-[#7DD3FC] bg-[#FFFFFF] dark:border-[#222B40] dark:bg-[#06080F] px-3 py-2 font-mono text-[11px] tabular-nums space-y-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#634C41] dark:text-[#A6B3CC]">
+        <ShieldCheck className="h-3.5 w-3.5 text-[#0369A1] dark:text-[#BEF264] shrink-0" />
         {attribution && (
-          <span className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold ${attribution.cls}`}>
+          <span
+            className={`px-1.5 py-0.5 rounded-[4px] dark:rounded-[4px] border text-[10px] font-semibold ${attribution.cls}`}
+          >
             {attribution.text}
           </span>
         )}
         {sourceMeta && (
           <span
-            className={`px-1.5 py-0.5 rounded border text-[10px] ${
+            className={`px-1.5 py-0.5 rounded-[4px] dark:rounded-[4px] border text-[10px] ${
               sourceMeta.isLive
-                ? "bg-sky-500/12 border-sky-500/35 text-sky-700 dark:text-sky-300"
-                : "bg-slate-500/12 border-slate-400/35 text-slate-600 dark:text-zinc-400"
+                ? "bg-[#E0F2FE] border-[#7DD3FC] text-[#075985] dark:bg-[rgba(37,99,235,0.18)] dark:border-[rgba(96,165,250,0.48)] dark:text-[#60A5FA]"
+                : "bg-[#F4EFE6] border-[#DFD5C7] text-[#634C41] dark:bg-[#141A29] dark:border-[#222B40] dark:text-[#A6B3CC]"
             }`}
           >
             {sourceMeta.text}
@@ -75,29 +77,29 @@ export function VerdictBadge({ verdict, toolName }: VerdictBadgeProps) {
         )}
         {toolName && (
           <span>
-            tool: <strong className="text-slate-900 dark:text-white">{toolName}</strong>
+            tool: <strong className="text-[#2B1B14] dark:text-[#F1F5FF]">{toolName}</strong>
           </span>
         )}
         <span>
-          risk: <strong className="text-emerald-600 dark:text-emerald-400">{risk}</strong>
+          risk: <strong className="text-[#0369A1] dark:text-[#BEF264]">{risk}</strong>
         </span>
         <span>
-          label: <strong className="text-slate-900 dark:text-white">{label}</strong>
+          label: <strong className="text-[#2B1B14] dark:text-[#F1F5FF]">{label}</strong>
         </span>
         <span>
-          model_risk: <strong>{modelRisk}</strong>
+          model_risk: <strong className="text-[#2B1B14] dark:text-[#F1F5FF]">{modelRisk}</strong>
         </span>
         <span>
-          latency: <strong>{latency}</strong>
+          latency: <strong className="text-[#2B1B14] dark:text-[#F1F5FF]">{latency}</strong>
         </span>
       </div>
       {ruleHits.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-slate-500 dark:text-zinc-400">rule_hits:</span>
+          <span className="text-[#755E53] dark:text-[#7A88A6]">rule_hits:</span>
           {ruleHits.map((hit) => (
             <span
               key={hit}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] dark:rounded-[4px] bg-[#FFE4E6] border border-[#FDA4AF] text-[#9F1239] dark:bg-[rgba(163,230,53,0.14)] dark:border-[rgba(190,242,100,0.45)] dark:text-[#BEF264]"
             >
               <span>{hit}</span>
               <span className="text-[9px] opacity-75">[{getRuleOwaspTag(hit)}]</span>

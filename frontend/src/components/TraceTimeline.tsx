@@ -52,14 +52,14 @@ export function TraceTimeline({
 
   if (events.length === 0) {
     return (
-      <div className="py-10 text-center text-xs font-mono text-slate-500 dark:text-zinc-500">
+      <div className="py-10 text-center text-xs font-mono text-[#755E53] dark:text-[#7A88A6] bg-[#F4EFE6] dark:bg-[#06080F]">
         {emptyMessage}
       </div>
     );
   }
 
   return (
-    <ul className="divide-y divide-slate-200 dark:divide-[#27272A]">
+    <ul className="divide-y divide-[#DFD5C7] dark:divide-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F]">
       {events.map((ev, idx) => {
         const isExpanded = Boolean(expanded[idx]);
         const isActive = activeIndex === idx;
@@ -68,8 +68,8 @@ export function TraceTimeline({
             key={`${ev.ts}-${idx}`}
             className={`border-l-2 ${getLaneBorderClass(ev.agent)} px-3 py-2.5 transition-colors ${
               isActive
-                ? "bg-emerald-500/10"
-                : "hover:bg-slate-100/80 dark:hover:bg-[#18181B]"
+                ? "bg-[#E0F2FE] dark:bg-[rgba(37,99,235,0.18)]"
+                : "hover:bg-[#EAE2D6] dark:hover:bg-[#141A29]"
             }`}
           >
             <button
@@ -82,30 +82,30 @@ export function TraceTimeline({
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[10px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                  <span className="font-mono text-[10px] text-[#755E53] dark:text-[#7A88A6] tabular-nums">
                     #{idx + 1}
                   </span>
                   <AgentBadge agent={ev.agent} />
-                  <span className="font-mono text-xs font-semibold text-slate-800 dark:text-zinc-100">
+                  <span className="font-mono text-xs font-semibold text-[#2B1B14] dark:text-[#F1F5FF]">
                     {ev.type}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-zinc-400 truncate">
+                <p className="text-xs text-[#634C41] dark:text-[#A6B3CC] truncate">
                   {summarizeEvent(ev)}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="font-mono text-[11px] text-slate-400 dark:text-zinc-500 tabular-nums">
+                <span className="font-mono text-[11px] text-[#755E53] dark:text-[#7A88A6] tabular-nums">
                   {formatTs(ev.ts)}
                 </span>
-                <span className="font-mono text-[10px] text-slate-400 dark:text-zinc-500">
+                <span className="font-mono text-[10px] text-[#755E53] dark:text-[#7A88A6]">
                   {isExpanded ? "▼" : "▶"}
                 </span>
               </div>
             </button>
 
             {isExpanded && (
-              <pre className="mt-2 rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] p-2.5 font-mono text-[11px] leading-relaxed text-slate-700 dark:text-zinc-300 overflow-x-auto">
+              <pre className="mt-2 rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#06080F] p-2.5 font-mono text-[11px] leading-relaxed text-[#2B1B14] dark:text-[#F1F5FF] overflow-x-auto">
                 {JSON.stringify(ev.payload, null, 2)}
               </pre>
             )}

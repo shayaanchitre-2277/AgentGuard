@@ -68,25 +68,27 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen soc-grid-bg bg-slate-50 text-slate-900 dark:bg-[#09090B] dark:text-[#FAFAFA] transition-colors relative">
-      {/* Subtle Radial Header Glow */}
+    <div className="min-h-screen soc-grid-bg bg-[#FBF8F3] text-[#2B1B14] dark:text-[#F1F5FF] transition-colors relative">
+      {/* Subtle Radial Header Glow (Light mode uses html:not(.dark) body ambient gradients; dark mode uses .dark body) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.09),transparent_55%),radial-gradient(ellipse_at_top_right,rgba(244,63,94,0.06),transparent_50%)]"
+        className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_65%_35%_at_85%_0%,rgba(14,165,233,0.08),transparent_70%),radial-gradient(ellipse_50%_30%_at_10%_5%,rgba(74,51,40,0.04),transparent_70%)] dark:hidden"
       />
 
       {/* Top SOC Command Header */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 dark:border-[#27272A] bg-white/90 dark:bg-[#0F1115]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-[#DFD5C7] dark:border-[#222B40] bg-white/95 dark:bg-[#0C101B]/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-5 min-w-0">
             {/* Brand Shield Badge */}
             <div className="flex items-center gap-2.5 shrink-0">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded border border-emerald-500/45 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#2B1B14] bg-[#2B1B14] text-[#7DD3FC] dark:rounded-[6px] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)] dark:text-[#BEF264]">
                 <ShieldCheck className="h-4 w-4" />
               </span>
               <div>
-                <span className="text-sm font-semibold tracking-tight">AgentGuard</span>
-                <span className="hidden sm:inline-block ml-2 font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+                <span className="text-sm font-semibold tracking-tight ag-brand-display text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
+                  AgentGuard
+                </span>
+                <span className="hidden sm:inline-block ml-2 font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] border border-[#7DD3FC] bg-[#E0F2FE] text-[#075985] dark:rounded-[4px] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)] dark:text-[#BEF264]">
                   SOC FIREWALL
                 </span>
               </div>
@@ -102,10 +104,10 @@ export default function App() {
                     key={item.key}
                     type="button"
                     onClick={() => setTab(item.key)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium whitespace-nowrap transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] dark:rounded-[6px] text-xs font-medium whitespace-nowrap transition-colors ${
                       active
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/40"
-                        : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 border border-transparent"
+                        ? "bg-[#E0F2FE] text-[#075985] border border-[#7DD3FC] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA] dark:border-[rgba(96,165,250,0.48)]"
+                        : "text-[#634C41] dark:text-[#A6B3CC] hover:text-[#2B1B14] hover:bg-[#EAE2D6] dark:hover:text-[#F1F5FF] dark:hover:bg-[#141A29] border border-transparent"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -118,23 +120,25 @@ export default function App() {
 
           <div className="flex items-center gap-2 shrink-0">
             {/* Clean Telemetry Pills */}
-            <span className="hidden lg:inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#27272A] bg-slate-100 dark:bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-slate-700 dark:text-zinc-300">
+            <span className="hidden lg:inline-flex items-center gap-1.5 rounded-[4px] dark:rounded-[4px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] px-2.5 py-1 font-mono text-[11px] text-[#634C41] dark:text-[#A6B3CC]">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   health
-                    ? "bg-emerald-500 animate-pulse"
+                    ? "bg-[#0EA5E9] dark:bg-[#A3E635] animate-pulse"
                     : healthErr
-                      ? "bg-rose-500"
-                      : "bg-amber-400"
+                      ? "bg-[#9F1239] dark:bg-[#FDA4AF]"
+                      : "bg-[#92400E] dark:bg-[#FCD34D]"
                 }`}
               />
               {health ? "LangGraph Engine" : healthErr ? "API Offline" : "Connecting..."}
             </span>
 
-            <span className="hidden md:inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-[#27272A] bg-slate-100 dark:bg-[#09090B] px-2.5 py-1 font-mono text-[11px] text-slate-600 dark:text-zinc-300">
+            <span className="hidden md:inline-flex items-center gap-1.5 rounded-[4px] dark:rounded-[4px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] px-2.5 py-1 font-mono text-[11px] text-[#634C41] dark:text-[#A6B3CC]">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  guardIsLive ? "bg-emerald-500" : "bg-amber-400"
+                  guardIsLive
+                    ? "bg-[#0EA5E9] dark:bg-[#60A5FA]"
+                    : "bg-[#92400E] dark:bg-[#FCD34D]"
                 }`}
               />
               {guardStatusLabel}
@@ -144,9 +148,13 @@ export default function App() {
               type="button"
               onClick={() => setDark((d) => !d)}
               aria-label="Toggle Light/Dark theme"
-              className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-[#27272A] hover:border-slate-400 dark:hover:border-[#3F3F46] bg-white dark:bg-[#09090B] px-2.5 py-1 font-mono text-[11px]"
+              className="inline-flex items-center gap-1.5 rounded-[6px] dark:rounded-[6px] border border-[#2B1B14] dark:border-[#222B40] hover:bg-[#2B1B14] dark:hover:border-[rgba(96,165,250,0.48)] bg-[#4A3328] text-[#FBF8F3] dark:bg-[#141A29] dark:text-[#F1F5FF] px-2.5 py-1 font-mono text-[11px] transition-colors"
             >
-              {dark ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-slate-600" />}
+              {dark ? (
+                <Sun className="h-3.5 w-3.5 text-amber-400 dark:text-[#FCD34D]" />
+              ) : (
+                <Moon className="h-3.5 w-3.5 text-[#7DD3FC]" />
+              )}
               <span>{dark ? "Light" : "Dark"}</span>
             </button>
           </div>

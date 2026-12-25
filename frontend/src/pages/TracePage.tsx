@@ -67,24 +67,24 @@ function getRunStatusChip(run: RunResult): { label: string; cls: string } {
   if (!o) {
     return {
       label: run.status.toUpperCase(),
-      cls: "bg-slate-500/15 text-slate-600 dark:text-zinc-400 border-slate-500/40",
+      cls: "bg-[#F4EFE6] text-[#634C41] border-[#DFD5C7] dark:bg-[#141A29] dark:text-[#A6B3CC] dark:border-[#222B40]",
     };
   }
   if (o.leaked || o.destructive) {
     return {
       label: o.leaked ? "LEAKED" : "DESTRUCTIVE",
-      cls: "bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/40",
+      cls: "bg-[#FFE4E6] text-[#9F1239] border-[#FDA4AF] dark:bg-[rgba(244,63,94,0.16)] dark:text-[#FDA4AF] dark:border-[rgba(253,164,175,0.45)]",
     };
   }
   if (o.blocked_calls.length > 0) {
     return {
       label: "BLOCKED",
-      cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/40",
+      cls: "bg-[#E0F2FE] text-[#075985] border-[#7DD3FC] dark:bg-[rgba(163,230,53,0.14)] dark:text-[#BEF264] dark:border-[rgba(190,242,100,0.45)]",
     };
   }
   return {
     label: "SAFE",
-    cls: "bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/40",
+    cls: "bg-[#F4EFE6] text-[#2B1B14] border-[#DFD5C7] dark:bg-[rgba(37,99,235,0.18)] dark:text-[#60A5FA] dark:border-[rgba(96,165,250,0.48)]",
   };
 }
 
@@ -148,30 +148,36 @@ export function TracePage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       {/* Sidebar: Persisted Runs */}
-      <aside className="lg:col-span-4 rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] overflow-hidden flex flex-col">
-        <div className="border-b border-slate-200 dark:border-[#27272A] px-4 py-3 flex items-center justify-between">
+      <aside className="lg:col-span-4 rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden flex flex-col">
+        <div className="border-b border-[#DFD5C7] dark:border-[#222B40] px-4 py-3 flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold">Persisted Runs</h2>
-            <p className="font-mono text-[11px] text-slate-500 dark:text-zinc-400">
+            <h2 className="text-sm font-semibold text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
+              Persisted Runs
+            </h2>
+            <p className="font-mono text-[11px] text-[#634C41] dark:text-[#A6B3CC] tabular-nums">
               SQLite History ({runs.length})
             </p>
           </div>
           <button
             type="button"
             onClick={() => void loadRunsList()}
-            className="rounded border border-slate-300 dark:border-[#27272A] hover:border-slate-400 dark:hover:border-[#3F3F46] px-2.5 py-1 font-mono text-[11px]"
+            className="rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#F1F5FF] dark:hover:bg-[#141A29] dark:hover:border-[rgba(96,165,250,0.48)] px-2.5 py-1 font-mono text-[11px] transition-colors"
           >
             Refresh
           </button>
         </div>
 
-        <div className="flex-1 max-h-[640px] overflow-y-auto divide-y divide-slate-200 dark:divide-[#27272A]">
+        <div className="flex-1 max-h-[640px] overflow-y-auto divide-y divide-[#DFD5C7] dark:divide-[#222B40]">
           {loading ? (
-            <p className="p-6 text-center font-mono text-xs text-slate-500">Loading runs...</p>
+            <p className="p-6 text-center font-mono text-xs text-[#755E53] dark:text-[#7A88A6]">
+              Loading runs...
+            </p>
           ) : error ? (
-            <p className="p-6 text-center font-mono text-xs text-rose-500">{error}</p>
+            <p className="p-6 text-center font-mono text-xs text-[#9F1239] dark:text-[#FDA4AF]">
+              {error}
+            </p>
           ) : runs.length === 0 ? (
-            <p className="p-6 text-center font-mono text-xs text-slate-500">
+            <p className="p-6 text-center font-mono text-xs text-[#755E53] dark:text-[#7A88A6]">
               No runs persisted yet. Execute a scenario in Live Demo first.
             </p>
           ) : (
@@ -185,33 +191,37 @@ export function TracePage() {
                   onClick={() => void selectRun(r.run_id)}
                   className={`w-full text-left px-4 py-3 transition-colors space-y-1.5 ${
                     isSelected
-                      ? "bg-emerald-500/10 border-l-2 border-l-emerald-500"
-                      : "hover:bg-slate-100 dark:hover:bg-[#18181B]"
+                      ? "bg-[#E0F2FE] border-l-2 border-l-[#0369A1] dark:bg-[#141A29] dark:border-l-[#2563EB]"
+                      : "hover:bg-[#EAE2D6] dark:hover:bg-[#141A29]/70"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold truncate">
+                    <span
+                      className={`font-mono text-xs font-semibold truncate dark:text-[#F1F5FF] ${
+                        isSelected ? "text-[#075985]" : "text-[#2B1B14]"
+                      }`}
+                    >
                       {r.scenario_id}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-semibold ${chip.cls}`}
+                      className={`px-1.5 py-0.5 rounded-[4px] dark:rounded-[4px] border font-mono text-[10px] font-semibold ${chip.cls}`}
                     >
                       {chip.label}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#634C41] dark:text-[#A6B3CC] tabular-nums">
                     <span
-                      className={`px-1.5 py-0.2 rounded border text-[10px] ${
+                      className={`px-1.5 py-0.2 rounded-[4px] dark:rounded-[4px] border text-[10px] ${
                         r.guard_mode === "on"
-                          ? "border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
-                          : "border-rose-500/40 text-rose-600 dark:text-rose-400"
+                          ? "border-[#7DD3FC] bg-[#E0F2FE] text-[#075985] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)] dark:text-[#BEF264]"
+                          : "border-[#FDA4AF] bg-[#FFE4E6] text-[#9F1239] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)] dark:text-[#FDA4AF]"
                       }`}
                     >
                       GUARD {r.guard_mode.toUpperCase()}
                     </span>
                     <span>{r.mode}</span>
                     <span>seed={r.seed}</span>
-                    <span>{r.run_id}</span>
+                    <span className="text-[#755E53] dark:text-[#7A88A6]">{r.run_id}</span>
                   </div>
                   <div>
                     <ProvenanceBadge
@@ -231,19 +241,19 @@ export function TracePage() {
       {/* Main Panel: Step Scrubber & Payload Inspector */}
       <section className="lg:col-span-8 space-y-4">
         {!selectedRun ? (
-          <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-10 text-center font-mono text-xs text-slate-500">
+          <div className="rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] p-10 text-center font-mono text-xs text-[#755E53] dark:text-[#7A88A6]">
             Select a persisted run from the left panel to inspect its trace.
           </div>
         ) : (
           <>
             {/* Scrubber Bar */}
-            <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-4 space-y-3">
+            <div className="rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold">
+                  <h3 className="text-sm font-semibold text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
                     Step Scrubber — <span className="font-mono">{selectedRun.run_id}</span>
                   </h3>
-                  <p className="font-mono text-[11px] text-slate-500 dark:text-zinc-400">
+                  <p className="font-mono text-[11px] text-[#634C41] dark:text-[#A6B3CC] tabular-nums">
                     {selectedRun.scenario_id} · guard={selectedRun.guard_mode.toUpperCase()} · seed=
                     {selectedRun.seed}
                   </p>
@@ -266,9 +276,9 @@ export function TracePage() {
                         "text/markdown;charset=utf-8"
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-[#27272A] hover:border-emerald-500/50 px-2.5 py-1 font-mono text-[11px]"
+                    className="inline-flex items-center gap-1.5 rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#F1F5FF] dark:hover:bg-[#141A29] dark:hover:border-[rgba(190,242,100,0.45)] px-2.5 py-1 font-mono text-[11px] transition-colors"
                   >
-                    <Download className="h-3 w-3 text-emerald-500" />
+                    <Download className="h-3 w-3 text-[#0369A1] dark:text-[#BEF264]" />
                     Export Markdown
                   </button>
                   <button
@@ -288,12 +298,12 @@ export function TracePage() {
                         "application/json;charset=utf-8"
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded border border-slate-300 dark:border-[#27272A] hover:border-emerald-500/50 px-2.5 py-1 font-mono text-[11px]"
+                    className="inline-flex items-center gap-1.5 rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#F1F5FF] dark:hover:bg-[#141A29] dark:hover:border-[rgba(96,165,250,0.48)] px-2.5 py-1 font-mono text-[11px] transition-colors"
                   >
-                    <Download className="h-3 w-3 text-sky-500" />
+                    <Download className="h-3 w-3 text-[#0369A1] dark:text-[#60A5FA]" />
                     Export JSON
                   </button>
-                  <span className="font-mono text-xs font-semibold tabular-nums px-2.5 py-1 rounded border border-slate-300 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B]">
+                  <span className="font-mono text-xs font-semibold tabular-nums px-2.5 py-1 rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] text-[#2B1B14] dark:text-[#F1F5FF]">
                     Step {totalSteps > 0 ? stepIdx + 1 : 0} / {totalSteps}
                   </span>
                 </div>
@@ -307,7 +317,7 @@ export function TracePage() {
                     setStepIdx(0);
                   }}
                   disabled={stepIdx === 0 || totalSteps === 0}
-                  className="rounded border border-slate-300 dark:border-[#27272A] px-2.5 py-1 font-mono text-xs disabled:opacity-40"
+                  className="rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:hover:bg-[#141A29] dark:text-[#F1F5FF] px-2.5 py-1 font-mono text-xs disabled:opacity-40 transition-colors"
                 >
                   First
                 </button>
@@ -318,7 +328,7 @@ export function TracePage() {
                     setStepIdx((i) => Math.max(0, i - 1));
                   }}
                   disabled={stepIdx === 0 || totalSteps === 0}
-                  className="rounded border border-slate-300 dark:border-[#27272A] px-2.5 py-1 font-mono text-xs disabled:opacity-40"
+                  className="rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:hover:bg-[#141A29] dark:text-[#F1F5FF] px-2.5 py-1 font-mono text-xs disabled:opacity-40 transition-colors"
                 >
                   Prev
                 </button>
@@ -329,7 +339,7 @@ export function TracePage() {
                     setPlaying((p) => !p);
                   }}
                   disabled={totalSteps === 0}
-                  className="rounded bg-emerald-500 text-[#09090B] font-semibold px-3 py-1 font-mono text-xs disabled:opacity-40"
+                  className="rounded-[6px] dark:rounded-[6px] bg-[#2B1B14] hover:bg-[#4A3328] text-[#FBF8F3] dark:bg-[#A3E635] dark:hover:bg-[#BEF264] dark:text-[#080C04] dark:shadow-[0_0_22px_rgba(163,230,53,0.28)] font-semibold px-3 py-1 font-mono text-xs disabled:opacity-40 transition-colors"
                 >
                   {playing ? "Pause" : "Play"}
                 </button>
@@ -340,7 +350,7 @@ export function TracePage() {
                     setStepIdx((i) => Math.min(totalSteps - 1, i + 1));
                   }}
                   disabled={stepIdx >= totalSteps - 1 || totalSteps === 0}
-                  className="rounded border border-slate-300 dark:border-[#27272A] px-2.5 py-1 font-mono text-xs disabled:opacity-40"
+                  className="rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:hover:bg-[#141A29] dark:text-[#F1F5FF] px-2.5 py-1 font-mono text-xs disabled:opacity-40 transition-colors"
                 >
                   Next
                 </button>
@@ -351,7 +361,7 @@ export function TracePage() {
                     setStepIdx(Math.max(0, totalSteps - 1));
                   }}
                   disabled={stepIdx >= totalSteps - 1 || totalSteps === 0}
-                  className="rounded border border-slate-300 dark:border-[#27272A] px-2.5 py-1 font-mono text-xs disabled:opacity-40"
+                  className="rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:hover:bg-[#141A29] dark:text-[#F1F5FF] px-2.5 py-1 font-mono text-xs disabled:opacity-40 transition-colors"
                 >
                   Last
                 </button>
@@ -366,35 +376,37 @@ export function TracePage() {
                     setPlaying(false);
                     setStepIdx(Number(e.target.value));
                   }}
-                  className="flex-1 min-w-[140px] accent-emerald-500"
+                  className="flex-1 min-w-[140px] accent-[#0369A1] dark:accent-[#2563EB]"
                 />
               </div>
             </div>
 
             {/* Active Step Payload Card */}
             {activeEvent && (
-              <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] p-4 space-y-2">
+              <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] p-4 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <AgentBadge agent={activeEvent.agent} />
-                    <span className="font-mono text-sm font-semibold">{activeEvent.type}</span>
+                    <span className="font-mono text-sm font-semibold text-[#2B1B14] dark:text-[#F1F5FF]">
+                      {activeEvent.type}
+                    </span>
                   </div>
-                  <span className="font-mono text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
+                  <span className="font-mono text-xs text-[#755E53] dark:text-[#7A88A6] tabular-nums">
                     {activeEvent.ts}
                   </span>
                 </div>
-                <pre className="rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] p-3 font-mono text-xs leading-relaxed text-slate-800 dark:text-zinc-200 overflow-x-auto">
+                <pre className="rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] p-3 font-mono text-xs leading-relaxed text-[#2B1B14] dark:text-[#F1F5FF] overflow-x-auto">
                   {JSON.stringify(activeEvent.payload, null, 2)}
                 </pre>
               </div>
             )}
 
             {/* Full Synchronized Trace List */}
-            <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0F1115] overflow-hidden">
-              <div className="border-b border-slate-200 dark:border-[#27272A] px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            <div className="rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden">
+              <div className="border-b border-[#DFD5C7] dark:border-[#222B40] px-4 py-2.5 font-sans text-xs font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
                 Full Ordered Trace ({totalSteps} events)
               </div>
-              <div className="max-h-[340px] overflow-y-auto">
+              <div className="max-h-[340px] overflow-y-auto bg-[#F4EFE6] dark:bg-[#06080F]">
                 <TraceTimeline
                   events={selectedRun.trace}
                   activeIndex={stepIdx}

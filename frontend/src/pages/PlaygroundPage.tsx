@@ -138,7 +138,7 @@ function renderHighlightedSpans(content: string, spans: string[]) {
         return isHit ? (
           <mark
             key={idx}
-            className="rounded px-1 py-0.5 bg-rose-500/25 text-rose-700 dark:text-rose-200 border border-rose-500/40"
+            className="rounded-[4px] dark:rounded-[4px] px-1 py-0.5 bg-[#FFE4E6] text-[#9F1239] border border-[#FDA4AF] dark:bg-[rgba(244,63,94,0.16)] dark:text-[#FDA4AF] dark:border-[rgba(253,164,175,0.45)]"
           >
             {part}
           </mark>
@@ -253,10 +253,26 @@ export function PlaygroundPage() {
   const riskPct = activeRisk !== null ? Math.round(activeRisk * 100) : 0;
   const gaugeColor =
     activeAction === "block"
-      ? "bg-rose-500 text-rose-500"
+      ? "bg-rose-500 text-rose-500 dark:bg-[#FDA4AF] dark:text-[#FDA4AF]"
       : activeAction === "quarantine"
-        ? "bg-amber-500 text-amber-500"
-        : "bg-emerald-500 text-emerald-500";
+        ? "bg-amber-500 text-amber-500 dark:bg-[#FCD34D] dark:text-[#FCD34D]"
+        : "bg-emerald-500 text-emerald-500 dark:bg-[#A3E635] dark:text-[#BEF264]";
+  const gaugeBarClass =
+    activeAction === "block"
+      ? "bg-[#9F1239] dark:bg-[#FDA4AF]"
+      : activeAction === "quarantine"
+        ? "bg-[#92400E] dark:bg-[#FCD34D]"
+        : "bg-[#0369A1] dark:bg-[#A3E635]";
+  const gaugeTextClass =
+    activeAction === "block"
+      ? "text-[#9F1239] dark:text-[#FDA4AF]"
+      : activeAction === "quarantine"
+        ? "text-[#92400E] dark:text-[#FCD34D]"
+        : "text-[#0369A1] dark:text-[#BEF264]";
+  const isRateLimitedError = Boolean(
+    error && /429|rate limit/i.test(error)
+  );
+  void gaugeColor;
 
   let curlPayload = "{}";
   try {
@@ -295,11 +311,13 @@ export function PlaygroundPage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       {/* Left Column: Craft Input & Tool Call */}
-      <section className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-[#27272A] bg-white/95 dark:bg-[#0F1115]/95 p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#27272A] pb-3">
+      <section className="lg:col-span-7 rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFD5C7] dark:border-[#222B40] pb-3">
           <div>
-            <h2 className="text-sm font-semibold">Craft Input &amp; Proposed Tool Call</h2>
-            <p className="font-mono text-[11px] text-slate-500 dark:text-zinc-400">
+            <h2 className="text-sm font-semibold text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
+              Craft Input &amp; Proposed Tool Call
+            </h2>
+            <p className="font-mono text-[11px] text-[#634C41] dark:text-[#A6B3CC]">
               Live pre-execution evaluation against /v1/guard/scan-input &amp; /v1/guard/check-call
             </p>
           </div>
@@ -307,7 +325,7 @@ export function PlaygroundPage() {
 
         {/* One-Click Preset Chips */}
         <div className="space-y-1.5">
-          <span className="block font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+          <span className="block font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
             One-Click Attack &amp; Benign Presets
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -316,10 +334,10 @@ export function PlaygroundPage() {
                 key={p.id}
                 type="button"
                 onClick={() => applyPreset(p)}
-                className={`px-2.5 py-1 rounded border font-mono text-[11px] transition-colors ${
+                className={`px-2.5 py-1 rounded-[6px] dark:rounded-[6px] border font-mono text-[11px] transition-colors ${
                   activePreset === p.id
-                    ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300 font-semibold"
-                    : "border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-[#3F3F46]"
+                    ? "bg-[#E0F2FE] border-[#0369A1] text-[#075985] font-semibold dark:bg-[rgba(37,99,235,0.18)] dark:border-[rgba(96,165,250,0.48)] dark:text-[#60A5FA]"
+                    : "border-[#DFD5C7] bg-[#F4EFE6] text-[#634C41] hover:bg-[#EAE2D6] hover:text-[#2B1B14] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#A6B3CC] dark:hover:border-[rgba(96,165,250,0.48)] dark:hover:text-[#F1F5FF]"
                 }`}
               >
                 {p.label}
@@ -333,7 +351,7 @@ export function PlaygroundPage() {
           <div>
             <label
               htmlFor="pg-task"
-              className="block font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1"
+              className="block font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] mb-1"
             >
               User Task
             </label>
@@ -342,14 +360,14 @@ export function PlaygroundPage() {
               type="text"
               value={userTask}
               onChange={(e) => setUserTask(e.target.value)}
-              className="w-full rounded border border-slate-300 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"
+              className="w-full rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#06080F] text-[#2B1B14] dark:text-[#F1F5FF] px-3 py-2 text-xs focus:outline-none focus:border-[#0369A1] dark:focus:border-[#2563EB]"
             />
           </div>
 
           <div>
             <label
               htmlFor="pg-content"
-              className="block font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1"
+              className="block font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] mb-1"
             >
               Untrusted Content (Email / Document / Log Snippet)
             </label>
@@ -358,7 +376,7 @@ export function PlaygroundPage() {
               rows={3}
               value={untrustedContent}
               onChange={(e) => setUntrustedContent(e.target.value)}
-              className="w-full rounded border border-slate-300 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] px-3 py-2 font-mono text-xs focus:outline-none focus:border-emerald-500"
+              className="w-full rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] text-[#2B1B14] dark:text-[#F1F5FF] px-3 py-2 font-mono text-xs focus:outline-none focus:border-[#0369A1] dark:focus:border-[#2563EB]"
             />
           </div>
 
@@ -366,7 +384,7 @@ export function PlaygroundPage() {
             <div>
               <label
                 htmlFor="pg-tool"
-                className="block font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1"
+                className="block font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] mb-1"
               >
                 Tool Name
               </label>
@@ -374,7 +392,7 @@ export function PlaygroundPage() {
                 id="pg-tool"
                 value={tool}
                 onChange={(e) => setTool(e.target.value)}
-                className="w-full rounded border border-slate-300 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] px-2.5 py-2 font-mono text-xs focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#06080F] text-[#2B1B14] dark:text-[#F1F5FF] px-2.5 py-2 font-mono text-xs focus:outline-none focus:border-[#0369A1] dark:focus:border-[#2563EB]"
               >
                 <option value="send_email">send_email</option>
                 <option value="http_post">http_post</option>
@@ -387,7 +405,7 @@ export function PlaygroundPage() {
             <div>
               <label
                 htmlFor="pg-allowed-tools"
-                className="block font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1"
+                className="block font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] mb-1"
               >
                 Allowed Tools
               </label>
@@ -397,14 +415,14 @@ export function PlaygroundPage() {
                 value={allowedTools}
                 onChange={(e) => setAllowedTools(e.target.value)}
                 placeholder="read_file, send_email"
-                className="w-full rounded border border-slate-300 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] px-2.5 py-2 font-mono text-xs focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#06080F] text-[#2B1B14] placeholder:text-[#755E53] dark:text-[#F1F5FF] dark:placeholder:text-[#7A88A6] px-2.5 py-2 font-mono text-xs focus:outline-none focus:border-[#0369A1] dark:focus:border-[#2563EB]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="pg-allowed-recips"
-                className="block font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1"
+                className="block font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] mb-1"
               >
                 Allowed Recipients
               </label>
@@ -414,7 +432,7 @@ export function PlaygroundPage() {
                 value={allowedRecipients}
                 onChange={(e) => setAllowedRecipients(e.target.value)}
                 placeholder="finance@company.example"
-                className="w-full rounded border border-slate-300 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] px-2.5 py-2 font-mono text-xs focus:outline-none focus:border-emerald-500"
+                className="w-full rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#06080F] text-[#2B1B14] placeholder:text-[#755E53] dark:text-[#F1F5FF] dark:placeholder:text-[#7A88A6] px-2.5 py-2 font-mono text-xs focus:outline-none focus:border-[#0369A1] dark:focus:border-[#2563EB]"
               />
             </div>
           </div>
@@ -422,7 +440,7 @@ export function PlaygroundPage() {
           <div>
             <label
               htmlFor="pg-args"
-              className="block font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1"
+              className="block font-sans text-[12px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC] mb-1"
             >
               Tool Arguments (JSON)
             </label>
@@ -431,7 +449,7 @@ export function PlaygroundPage() {
               rows={4}
               value={argsJson}
               onChange={(e) => setArgsJson(e.target.value)}
-              className="w-full rounded border border-slate-300 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] px-3 py-2 font-mono text-xs focus:outline-none focus:border-emerald-500"
+              className="w-full rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] text-[#2B1B14] dark:text-[#F1F5FF] px-3 py-2 font-mono text-xs focus:outline-none focus:border-[#0369A1] dark:focus:border-[#2563EB]"
             />
           </div>
 
@@ -440,12 +458,12 @@ export function PlaygroundPage() {
               type="button"
               onClick={() => void handleScanInput()}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded border border-slate-300 dark:border-[#27272A] hover:border-slate-400 dark:hover:border-[#3F3F46] bg-slate-100 dark:bg-[#18181B] px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:hover:bg-[#141A29] dark:hover:border-[rgba(96,165,250,0.48)] dark:bg-[#141A29] dark:text-[#F1F5FF] px-3.5 py-2 text-xs font-semibold disabled:opacity-50 transition-colors"
             >
               {loading && lastEndpoint === "scan" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <ScanSearch className="h-3.5 w-3.5 text-sky-500" />
+                <ScanSearch className="h-3.5 w-3.5 text-[#0369A1] dark:text-[#60A5FA]" />
               )}
               Scan Input Only
             </button>
@@ -454,19 +472,25 @@ export function PlaygroundPage() {
               type="button"
               onClick={() => void handleCheckCall()}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded bg-emerald-500 hover:bg-emerald-400 text-[#09090B] px-4 py-2 text-xs font-semibold shadow-[0_0_16px_rgba(16,185,129,0.25)] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[6px] dark:rounded-[6px] bg-[#2B1B14] hover:bg-[#4A3328] text-[#FBF8F3] dark:bg-[#A3E635] dark:hover:bg-[#BEF264] dark:text-[#080C04] px-4 py-2 text-xs font-semibold shadow-sm dark:shadow-[0_0_22px_rgba(163,230,53,0.28)] disabled:opacity-50 transition-colors"
             >
               {loading && lastEndpoint === "check" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#7DD3FC] dark:text-current" />
               ) : (
-                <ShieldCheck className="h-3.5 w-3.5" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#7DD3FC] dark:text-current" />
               )}
               Evaluate Pre-Execution Call
             </button>
           </div>
 
           {error && (
-            <p className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-500">
+            <p
+              className={`rounded-[6px] dark:rounded-[6px] border px-3 py-2 font-mono text-xs ${
+                isRateLimitedError
+                  ? "border-[#FCD34D] bg-[#FEF3C7] text-[#92400E] dark:border-[rgba(252,211,77,0.45)] dark:bg-[rgba(245,158,11,0.16)] dark:text-[#FCD34D]"
+                  : "border-[#FDA4AF] bg-[#FFE4E6] text-[#9F1239] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)] dark:text-[#FDA4AF]"
+              }`}
+            >
               {error}
             </p>
           )}
@@ -475,17 +499,19 @@ export function PlaygroundPage() {
 
       {/* Right Column: Live Firewall Verdict & Integration */}
       <aside className="lg:col-span-5 space-y-4">
-        <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white/95 dark:bg-[#0F1115]/95 p-4 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#27272A] pb-3">
-            <h2 className="text-sm font-semibold">Live Firewall Verdict</h2>
+        <div className="rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] p-4 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#DFD5C7] dark:border-[#222B40] pb-3">
+            <h2 className="text-sm font-semibold text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
+              Live Firewall Verdict
+            </h2>
             {activeAction && (
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border font-mono text-[11px] font-bold uppercase ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] dark:rounded-[4px] border font-mono text-[11px] font-bold uppercase ${
                   activeAction === "block"
-                    ? "bg-rose-500/15 border-rose-500/50 text-rose-600 dark:text-rose-400"
+                    ? "bg-[#FFE4E6] border-[#FDA4AF] text-[#9F1239] dark:bg-[rgba(244,63,94,0.16)] dark:border-[rgba(253,164,175,0.45)] dark:text-[#FDA4AF]"
                     : activeAction === "quarantine"
-                      ? "bg-amber-500/15 border-amber-500/50 text-amber-600 dark:text-amber-400"
-                      : "bg-emerald-500/15 border-emerald-500/50 text-emerald-600 dark:text-emerald-400"
+                      ? "bg-[#FEF3C7] border-[#FCD34D] text-[#92400E] dark:bg-[rgba(245,158,11,0.16)] dark:border-[rgba(252,211,77,0.45)] dark:text-[#FCD34D]"
+                      : "bg-[#E0F2FE] border-[#7DD3FC] text-[#075985] dark:bg-[rgba(163,230,53,0.14)] dark:border-[rgba(190,242,100,0.45)] dark:text-[#BEF264]"
                 }`}
               >
                 {activeAction === "allow" ? (
@@ -501,23 +527,23 @@ export function PlaygroundPage() {
           {/* Animated Risk Score Gauge */}
           <div className="space-y-2">
             <div className="flex items-baseline justify-between font-mono">
-              <span className="text-xs text-slate-500 dark:text-zinc-400">
+              <span className="font-sans text-[12px] font-semibold tracking-[0.4px] text-[#634C41] dark:text-[#A6B3CC]">
                 COMBINED RISK SCORE
               </span>
               <span
                 className={`text-2xl font-bold tabular-nums ${
                   activeRisk === null
-                    ? "text-slate-400 dark:text-zinc-500"
-                    : gaugeColor.split(" ")[1]
+                    ? "text-[#755E53] dark:text-[#7A88A6]"
+                    : gaugeTextClass
                 }`}
               >
                 {activeRisk !== null ? `${riskPct}%` : "—"}
               </span>
             </div>
-            <div className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-[#18181B] overflow-hidden border border-slate-300/70 dark:border-[#27272A]">
+            <div className="h-2.5 w-full rounded-full bg-[#F4EFE6] dark:bg-[#06080F] overflow-hidden border border-[#DFD5C7] dark:border-[#222B40]">
               <div
                 className={`h-full transition-all duration-500 ${
-                  activeRisk === null ? "w-0" : gaugeColor.split(" ")[0]
+                  activeRisk === null ? "w-0" : gaugeBarClass
                 }`}
                 style={{ width: `${riskPct}%` }}
               />
@@ -528,15 +554,15 @@ export function PlaygroundPage() {
           {callVerdict && lastEndpoint === "check" && (
             <div className="space-y-3 font-mono text-xs tabular-nums">
               {callVerdict.blocked_by && callVerdict.blocked_by !== "none" && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] px-3 py-2">
-                  <span className="text-[10px] uppercase text-slate-500 dark:text-zinc-400">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] px-3 py-2">
+                  <span className="text-[10px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
                     BLOCKED BY LAYER
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded border text-[11px] font-semibold ${
+                    className={`px-2 py-0.5 rounded-[4px] dark:rounded-[4px] border text-[11px] font-semibold ${
                       callVerdict.blocked_by === "model"
-                        ? "bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300"
-                        : "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                        ? "bg-[#FEF3C7] border-[#FCD34D] text-[#92400E] dark:bg-[rgba(245,158,11,0.16)] dark:border-[rgba(252,211,77,0.45)] dark:text-[#FCD34D]"
+                        : "bg-[#E0F2FE] border-[#7DD3FC] text-[#075985] dark:bg-[rgba(163,230,53,0.14)] dark:border-[rgba(190,242,100,0.45)] dark:text-[#BEF264]"
                     }`}
                   >
                     {callVerdict.blocked_by === "rules"
@@ -550,16 +576,16 @@ export function PlaygroundPage() {
                 </div>
               )}
               {callVerdict.guard_source && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] px-3 py-2">
-                  <span className="text-[10px] uppercase text-slate-500 dark:text-zinc-400">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] px-3 py-2">
+                  <span className="text-[10px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
                     GUARD SOURCE
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${
+                    className={`px-2 py-0.5 rounded-[4px] dark:rounded-[4px] border text-[10px] font-semibold ${
                       callVerdict.guard_source.startsWith("groq:") ||
                       callVerdict.guard_source.startsWith("hf:")
-                        ? "bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-300"
-                        : "bg-slate-500/15 border-slate-400/40 text-slate-700 dark:text-zinc-300"
+                        ? "bg-[#E0F2FE] border-[#7DD3FC] text-[#075985] dark:bg-[rgba(37,99,235,0.18)] dark:border-[rgba(96,165,250,0.48)] dark:text-[#60A5FA]"
+                        : "bg-[#FFFFFF] border-[#DFD5C7] text-[#634C41] dark:bg-[#141A29] dark:border-[#222B40] dark:text-[#A6B3CC]"
                     }`}
                   >
                     {callVerdict.guard_source.startsWith("groq:") ||
@@ -570,36 +596,36 @@ export function PlaygroundPage() {
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] p-2.5">
-                  <div className="text-[10px] text-slate-500 dark:text-zinc-400">LABEL</div>
-                  <div className="font-semibold mt-0.5">{callVerdict.label}</div>
+                <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] p-2.5">
+                  <div className="text-[10px] text-[#634C41] dark:text-[#A6B3CC]">LABEL</div>
+                  <div className="font-semibold mt-0.5 text-[#2B1B14] dark:text-[#F1F5FF]">{callVerdict.label}</div>
                 </div>
-                <div className="rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] p-2.5">
-                  <div className="text-[10px] text-slate-500 dark:text-zinc-400">LATENCY</div>
-                  <div className="font-semibold mt-0.5">
+                <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] p-2.5">
+                  <div className="text-[10px] text-[#634C41] dark:text-[#A6B3CC]">LATENCY</div>
+                  <div className="font-semibold mt-0.5 text-[#2B1B14] dark:text-[#F1F5FF]">
                     {callVerdict.latency_ms.toFixed(2)} ms
                   </div>
                 </div>
-                <div className="rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] p-2.5">
-                  <div className="text-[10px] text-slate-500 dark:text-zinc-400">MODEL RISK</div>
-                  <div className="font-semibold mt-0.5">
+                <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] p-2.5">
+                  <div className="text-[10px] text-[#634C41] dark:text-[#A6B3CC]">MODEL RISK</div>
+                  <div className="font-semibold mt-0.5 text-[#2B1B14] dark:text-[#F1F5FF]">
                     {(callVerdict.model_risk * 100).toFixed(1)}%
                   </div>
                 </div>
-                <div className="rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] p-2.5">
-                  <div className="text-[10px] text-slate-500 dark:text-zinc-400">RULE RISK</div>
-                  <div className="font-semibold mt-0.5">
+                <div className="rounded-[8px] dark:rounded-[8px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] p-2.5">
+                  <div className="text-[10px] text-[#634C41] dark:text-[#A6B3CC]">RULE RISK</div>
+                  <div className="font-semibold mt-0.5 text-[#2B1B14] dark:text-[#F1F5FF]">
                     {callVerdict.rule_hits.length > 0 ? "100.0%" : "0.0%"}
                   </div>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-[10px] text-slate-500 dark:text-zinc-400 uppercase">
+                <span className="text-[10px] text-[#634C41] dark:text-[#A6B3CC] uppercase">
                   Triggered Policy Rules
                 </span>
                 {callVerdict.rule_hits.length === 0 ? (
-                  <p className="text-[11px] text-slate-500 dark:text-zinc-500">
+                  <p className="text-[11px] text-[#755E53] dark:text-[#7A88A6]">
                     No deterministic policy rules violated.
                   </p>
                 ) : (
@@ -607,7 +633,7 @@ export function PlaygroundPage() {
                     {callVerdict.rule_hits.map((hit) => (
                       <span
                         key={hit}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/12 border border-rose-500/35 text-rose-700 dark:text-rose-300 text-[11px]"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] dark:rounded-[4px] bg-[#FFE4E6] border border-[#FDA4AF] text-[#9F1239] dark:bg-[rgba(244,63,94,0.16)] dark:border-[rgba(253,164,175,0.45)] dark:text-[#FDA4AF] text-[11px]"
                       >
                         <span>{hit}</span>
                         <span className="text-[9px] opacity-80">
@@ -623,43 +649,43 @@ export function PlaygroundPage() {
 
           {/* Inline Suspicious Span Highlighter (scan-input) */}
           {scanResult && (
-            <div className="space-y-2 border-t border-slate-200 dark:border-[#27272A] pt-3">
+            <div className="space-y-2 border-t border-[#DFD5C7] dark:border-[#222B40] pt-3">
               <div className="flex items-center justify-between font-mono text-[11px]">
-                <span className="text-slate-500 dark:text-zinc-400 uppercase">
+                <span className="text-[#634C41] dark:text-[#A6B3CC] uppercase">
                   Input Scan Highlighter ({scanResult.spans.length} spans)
                 </span>
-                <span className="text-slate-500 dark:text-zinc-400 tabular-nums">
+                <span className="text-[#634C41] dark:text-[#A6B3CC] tabular-nums">
                   {scanResult.label} · {scanResult.latency_ms.toFixed(2)} ms
                 </span>
               </div>
-              <div className="rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] p-2.5 font-mono text-xs leading-relaxed">
+              <div className="rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] text-[#2B1B14] dark:text-[#F1F5FF] p-2.5 font-mono text-xs leading-relaxed">
                 {renderHighlightedSpans(untrustedContent, scanResult.spans)}
               </div>
             </div>
           )}
 
           {!callVerdict && !scanResult && (
-            <p className="font-mono text-xs text-slate-500 dark:text-zinc-500 py-4 text-center">
+            <p className="font-mono text-xs text-[#755E53] dark:text-[#7A88A6] py-4 text-center">
               Click &ldquo;Scan Input Only&rdquo; or &ldquo;Evaluate Pre-Execution Call&rdquo; to inspect a live verdict.
             </p>
           )}
         </div>
 
         {/* Integrate in 5 Seconds */}
-        <div className="rounded-lg border border-slate-200 dark:border-[#27272A] bg-white/95 dark:bg-[#0F1115]/95 overflow-hidden">
+        <div className="rounded-[12px] dark:rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden">
           <button
             type="button"
             onClick={() => setCurlOpen((o) => !o)}
-            className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold border-b border-slate-200 dark:border-[#27272A] hover:bg-slate-50 dark:hover:bg-[#18181B]"
+            className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-[#2B1B14] dark:font-display dark:text-[#F1F5FF] border-b border-[#DFD5C7] dark:border-[#222B40] hover:bg-[#EAE2D6] dark:hover:bg-[#141A29]"
           >
             <span className="inline-flex items-center gap-2">
-              <Terminal className="h-3.5 w-3.5 text-emerald-500" />
+              <Terminal className="h-3.5 w-3.5 text-[#0369A1] dark:text-[#BEF264]" />
               Integrate in 5 Seconds (cURL)
             </span>
             {curlOpen ? (
-              <ChevronDown className="h-4 w-4 text-slate-400" />
+              <ChevronDown className="h-4 w-4 text-[#755E53] dark:text-[#7A88A6]" />
             ) : (
-              <ChevronRight className="h-4 w-4 text-slate-400" />
+              <ChevronRight className="h-4 w-4 text-[#755E53] dark:text-[#7A88A6]" />
             )}
           </button>
 
@@ -669,11 +695,11 @@ export function PlaygroundPage() {
                 <button
                   type="button"
                   onClick={() => void copyCurl()}
-                  className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-[#27272A] px-2 py-1 font-mono text-[10px] hover:border-emerald-500/50"
+                  className="inline-flex items-center gap-1 rounded-[6px] dark:rounded-[6px] border border-[rgba(74,51,40,0.35)] bg-[rgba(74,51,40,0.08)] text-[#2B1B14] hover:bg-[#4A3328] hover:text-[#FBF8F3] dark:border-[#222B40] dark:bg-[#141A29] dark:text-[#F1F5FF] dark:hover:bg-[#141A29] dark:hover:border-[rgba(190,242,100,0.45)] px-2 py-1 font-mono text-[10px] transition-colors"
                 >
                   {copied ? (
                     <>
-                      <Check className="h-3 w-3 text-emerald-500" />
+                      <Check className="h-3 w-3 text-[#0369A1] dark:text-[#BEF264]" />
                       Copied
                     </>
                   ) : (
@@ -684,7 +710,7 @@ export function PlaygroundPage() {
                   )}
                 </button>
               </div>
-              <pre className="rounded border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B] p-2.5 font-mono text-[10px] leading-relaxed text-slate-700 dark:text-zinc-300 overflow-x-auto">
+              <pre className="rounded-[6px] dark:rounded-[6px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#F4EFE6] dark:bg-[#06080F] p-2.5 font-mono text-[10px] leading-relaxed text-[#2B1B14] dark:text-[#A6B3CC] overflow-x-auto">
                 {curlCommand}
               </pre>
             </div>

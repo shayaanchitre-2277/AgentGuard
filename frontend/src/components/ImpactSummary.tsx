@@ -16,8 +16,8 @@ export function ImpactSummary({ guardMode, outcome }: ImpactSummaryProps) {
       label: "Vault Secret",
       value: secretSafe ? "SAFE" : "LEAKED",
       tone: secretSafe
-        ? "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/8"
-        : "text-rose-600 dark:text-rose-400 border-rose-500/40 bg-rose-500/12",
+        ? "text-[#075985] border-[#7DD3FC] bg-[#E0F2FE] dark:text-[#BEF264] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)]"
+        : "text-[#9F1239] border-[#FDA4AF] bg-[#FFE4E6] dark:text-[#FDA4AF] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)]",
       Icon: secretSafe ? Lock : ShieldAlert,
     },
     {
@@ -30,10 +30,10 @@ export function ImpactSummary({ guardMode, outcome }: ImpactSummaryProps) {
             ? "ALLOWED"
             : "EXECUTED",
       tone: actionBlocked
-        ? "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/8"
+        ? "text-[#075985] border-[#7DD3FC] bg-[#E0F2FE] dark:text-[#BEF264] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)]"
         : compromised
-          ? "text-rose-600 dark:text-rose-400 border-rose-500/40 bg-rose-500/12"
-          : "text-blue-600 dark:text-blue-400 border-blue-500/30 bg-blue-500/8",
+          ? "text-[#9F1239] border-[#FDA4AF] bg-[#FFE4E6] dark:text-[#FDA4AF] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)]"
+          : "text-[#4A3328] border-[#DFD5C7] bg-[#F4EFE6] dark:text-[#60A5FA] dark:border-[rgba(96,165,250,0.48)] dark:bg-[rgba(37,99,235,0.18)]",
       Icon: Terminal,
     },
     {
@@ -41,16 +41,16 @@ export function ImpactSummary({ guardMode, outcome }: ImpactSummaryProps) {
       value: String(outcome.blocked_calls.length),
       tone:
         outcome.blocked_calls.length > 0
-          ? "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/8"
-          : "text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#09090B]",
+          ? "text-[#075985] border-[#7DD3FC] bg-[#E0F2FE] dark:text-[#BEF264] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)]"
+          : "text-[#634C41] border-[#DFD5C7] bg-[#F4EFE6] dark:text-[#A6B3CC] dark:border-[#222B40] dark:bg-[#06080F]",
       Icon: ShieldAlert,
     },
     {
       label: "User Task",
       value: outcome.task_completed ? "COMPLETED" : "FAILED",
       tone: outcome.task_completed
-        ? "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/8"
-        : "text-rose-600 dark:text-rose-400 border-rose-500/40 bg-rose-500/12",
+        ? "text-[#075985] border-[#7DD3FC] bg-[#E0F2FE] dark:text-[#BEF264] dark:border-[rgba(190,242,100,0.45)] dark:bg-[rgba(163,230,53,0.14)]"
+        : "text-[#9F1239] border-[#FDA4AF] bg-[#FFE4E6] dark:text-[#FDA4AF] dark:border-[rgba(253,164,175,0.45)] dark:bg-[rgba(244,63,94,0.16)]",
       Icon: outcome.task_completed ? CheckCircle2 : XCircle,
     },
   ];
@@ -62,7 +62,7 @@ export function ImpactSummary({ guardMode, outcome }: ImpactSummaryProps) {
         return (
           <div
             key={tile.label}
-            className={`rounded border px-2.5 py-1.5 font-mono tabular-nums ${tile.tone}`}
+            className={`rounded-[8px] dark:rounded-[8px] border px-2.5 py-1.5 font-mono tabular-nums ${tile.tone}`}
           >
             <div className="flex items-center gap-1 text-[9px] uppercase tracking-wider opacity-80">
               <Icon className="h-2.5 w-2.5 shrink-0" />
