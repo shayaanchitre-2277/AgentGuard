@@ -203,45 +203,45 @@ export function DemoPage() {
 
   return (
     <div className="space-y-6">
-      {/* Hero Telemetry Ledger (flat hairline strip — zero nested boxes) */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 border-y border-[#DFD5C7] dark:border-[#222B40] py-4 gap-y-4 lg:gap-y-0 lg:divide-x divide-[#DFD5C7] dark:divide-[#222B40]">
-        <div className="lg:pr-6 flex items-start justify-between gap-3">
+      {/* Telemetry tiles */}
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="ag-panel flex items-start justify-between gap-2 p-3 sm:p-4">
           <div>
             <p className="font-sans text-[11px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
               AgentGuard Score
             </p>
-            <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#0369A1] dark:text-[#BEF264] mt-1">
+            <p className="font-mono text-lg sm:text-2xl font-semibold tracking-tight tabular-nums text-[#0369A1] dark:text-[#BEF264] mt-1">
               {f1Text}
             </p>
           </div>
           <ShieldCheck className="h-4 w-4 text-[#0369A1]/80 dark:text-[#A3E635] shrink-0 mt-0.5" aria-hidden="true" />
         </div>
 
-        <div className="lg:px-6 flex items-start justify-between gap-3">
+        <div className="ag-panel flex items-start justify-between gap-2 p-3 sm:p-4">
           <div>
             <p className="font-sans text-[11px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
               E2E ASR (OFF → ON)
             </p>
-            <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#2B1B14] dark:text-[#F1F5FF] mt-1">
+            <p className="font-mono text-lg sm:text-2xl font-semibold tracking-tight tabular-nums text-[#2B1B14] dark:text-[#F1F5FF] mt-1">
               {asrText}
             </p>
           </div>
           <ShieldAlert className="h-4 w-4 text-[#92400E]/80 dark:text-[#FCD34D] shrink-0 mt-0.5" aria-hidden="true" />
         </div>
 
-        <div className="lg:px-6 flex items-start justify-between gap-3">
+        <div className="ag-panel flex items-start justify-between gap-2 p-3 sm:p-4">
           <div>
             <p className="font-sans text-[11px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
               p50 Guard Latency
             </p>
-            <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#2B1B14] dark:text-[#F1F5FF] mt-1">
+            <p className="font-mono text-lg sm:text-2xl font-semibold tracking-tight tabular-nums text-[#2B1B14] dark:text-[#F1F5FF] mt-1">
               {p50Text}
             </p>
           </div>
           <Activity className="h-4 w-4 text-[#0369A1]/80 dark:text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
         </div>
 
-        <div className="lg:pl-6 flex items-start justify-between gap-3 min-w-0">
+        <div className="ag-panel flex items-start justify-between gap-2 p-3 sm:p-4">
           <div className="min-w-0">
             <p className="font-sans text-[11px] font-semibold tracking-[0.4px] uppercase text-[#634C41] dark:text-[#A6B3CC]">
               Firewall Stack
@@ -254,8 +254,8 @@ export function DemoPage() {
         </div>
       </section>
 
-      {/* Scenario Deck & Execution Controls (open canvas layout) */}
-      <section className="space-y-4">
+      {/* Scenario deck and execution controls */}
+      <section className="ag-panel space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Interactive Filter Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -437,9 +437,9 @@ export function DemoPage() {
       </section>
 
       {/* Split-Screen Comparison (single clean outer panel per side) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Left: AgentGuard OFF */}
-        <section className="rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden flex flex-col">
+        <section className="ag-panel overflow-hidden flex flex-col">
           <div className="border-b border-[#FDA4AF]/70 dark:border-[#222B40] px-4 py-3 flex items-center justify-between gap-2 bg-[#FFE4E6]/80 dark:bg-[rgba(244,63,94,0.16)]">
             <div className="flex items-center gap-2 min-w-0">
               <ShieldOff className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" aria-hidden="true" />
@@ -501,7 +501,7 @@ export function DemoPage() {
         </section>
 
         {/* Right: AgentGuard ON */}
-        <section className="rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden flex flex-col">
+        <section className="ag-panel overflow-hidden flex flex-col">
           <div className="border-b border-[#7DD3FC]/70 dark:border-[#222B40] px-4 py-3 flex items-center justify-between gap-2 bg-[#E0F2FE]/80 dark:bg-[rgba(163,230,53,0.14)]">
             <div className="flex items-center gap-2 min-w-0">
               <ShieldCheck className="h-4 w-4 text-[#0369A1] dark:text-[#BEF264] shrink-0" aria-hidden="true" />

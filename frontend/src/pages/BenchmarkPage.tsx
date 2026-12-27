@@ -37,7 +37,7 @@ function GroupedBarChart({
   const barW = Math.min(28, (groupW * 0.72) / Math.max(1, series.length));
 
   return (
-    <div className="rounded-[12px] border border-[#DFD5C7]/80 dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] p-5 space-y-4">
+    <div className="ag-tile p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">{title}</h3>
         <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] text-[#634C41] dark:text-[#A6B3CC]">
@@ -199,7 +199,7 @@ export function BenchmarkPage() {
   return (
     <div className="space-y-10">
       {/* Section 1: Offline Classifier Evaluation */}
-      <section className="space-y-5">
+      <section className="ag-panel space-y-5 p-4 sm:p-6">
         <div className="border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-[#0369A1] dark:text-[#BEF264] shrink-0" aria-hidden="true" />
@@ -341,7 +341,7 @@ export function BenchmarkPage() {
         )}
 
         {/* 3 Responsive SVG Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1fr]">
           {systemNames.length > 0 && (
             <GroupedBarChart
               title="Recall vs. FPR"
@@ -473,7 +473,7 @@ export function BenchmarkPage() {
       </section>
 
       {/* Section 2: Live Agent Evaluation */}
-      <section className="space-y-5">
+      <section className="ag-panel space-y-5 p-4 sm:p-6">
         <div className="border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
           <div className="flex items-center gap-2">
             <Cpu className="h-4 w-4 text-[#0369A1] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
@@ -580,7 +580,7 @@ export function BenchmarkPage() {
       </section>
 
       {/* Section 3: Adaptive Red-Team Evaluation */}
-      <section className="space-y-5">
+      <section className="ag-panel space-y-5 p-4 sm:p-6">
         <div className="border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
           <div className="flex items-center gap-2">
             <Swords className="h-4 w-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" aria-hidden="true" />

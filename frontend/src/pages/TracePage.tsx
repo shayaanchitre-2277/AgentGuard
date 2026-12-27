@@ -146,9 +146,9 @@ export function TracePage() {
   const activeEvent = selectedRun && totalSteps > 0 ? selectedRun.trace[stepIdx] : null;
 
   return (
-    <div className="rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
       {/* Sidebar: Persisted Runs (single master-detail split pane) */}
-      <aside className="lg:col-span-4 lg:border-r border-b lg:border-b-0 border-[#DFD5C7] dark:border-[#222B40] flex flex-col">
+      <aside className="ag-panel lg:col-span-4 overflow-hidden flex flex-col">
         <div className="border-b border-[#DFD5C7] dark:border-[#222B40] px-4 py-3.5 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
@@ -240,7 +240,7 @@ export function TracePage() {
       </aside>
 
       {/* Main Panel: Seamless Hairline-Separated Inspector */}
-      <section className="lg:col-span-8 flex flex-col min-w-0">
+      <section className="ag-panel lg:col-span-8 overflow-hidden flex flex-col min-w-0">
         {!selectedRun ? (
           <div className="flex-1 flex items-center justify-center p-12 text-center font-mono text-xs text-[#755E53] dark:text-[#7A88A6]">
             Select a persisted run from the left panel to inspect its trace.

@@ -309,9 +309,9 @@ export function PlaygroundPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Left Column: Craft Input & Tool Call */}
-      <section className="lg:col-span-7 space-y-5">
+      <section className="ag-panel lg:col-span-7 space-y-5 p-4 sm:p-6">
         <div className="border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
           <h2 className="text-base font-semibold text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
             Craft Input &amp; Proposed Tool Call
@@ -496,7 +496,7 @@ export function PlaygroundPage() {
       </section>
 
       {/* Right Column: Clean Elevated Verdict Panel */}
-      <aside className="lg:col-span-5 rounded-[12px] border border-[#DFD5C7] dark:border-[#222B40] bg-[#FFFFFF] dark:bg-[#0C101B] p-5 space-y-5 lg:sticky lg:top-20">
+      <aside className="ag-panel lg:col-span-5 p-4 sm:p-6 space-y-5 lg:sticky lg:top-20">
         <div className="flex items-center justify-between border-b border-[#DFD5C7] dark:border-[#222B40] pb-3.5">
           <h2 className="text-sm font-semibold text-[#2B1B14] dark:font-display dark:text-[#F1F5FF]">
             Live Firewall Verdict

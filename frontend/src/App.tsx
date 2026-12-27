@@ -168,7 +168,10 @@ export default function App() {
         </div>
       </header>
 
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="ag-bento relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
+        <h1 className="mb-5 text-3xl font-semibold tracking-tight dark:font-display sm:mb-7 sm:text-4xl">
+          {navTabs.find((item) => item.key === tab)?.label}
+        </h1>
         {tab === "demo" && <DemoPage />}
         {tab === "playground" && <PlaygroundPage />}
         {tab === "trace" && <TracePage />}
