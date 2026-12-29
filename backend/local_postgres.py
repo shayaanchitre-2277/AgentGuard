@@ -50,6 +50,8 @@ with psycopg.connect(
 ) as db:
     db.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON runs, trace_events TO agentguard_app")
     db.execute("GRANT USAGE ON SEQUENCE trace_events_id_seq TO agentguard_app")
+    db.execute("GRANT SELECT, INSERT, UPDATE ON profiles, workspaces TO agentguard_app")
+    db.execute("GRANT SELECT ON workspace_members TO agentguard_app")
 
 runtime = url.set(username="agentguard_app", password=password)
 os.environ.update(
@@ -59,9 +61,35 @@ os.environ.update(
     AGENTGUARD_ENGINE="real",
 )
 if "--verify" in sys.argv:
+    from uuid import uuid4
+
     from fastapi.testclient import TestClient
 
     from app.main import app
+
+    first, second = uuid4(), uuid4()
+    with psycopg.connect(
+        host=url.host, port=url.port, dbname=url.database, user=url.username, password=admin
+    ) as probe:
+        probe.execute("INSERT INTO profiles VALUES (%s, 'Alice'), (%s, 'Bob')", (first, second))
+        probe.execute(
+            "INSERT INTO workspaces VALUES (%s, 'A', %s), (%s, 'B', %s)",
+            (first, first, second, second),
+        )
+        probe.execute("INSERT INTO workspace_members VALUES (%s, %s, 'viewer')", (first, second))
+        probe.execute("SET LOCAL ROLE agentguard_app")
+        assert probe.execute("SELECT id FROM workspaces").fetchall() == []
+        probe.execute("SELECT set_config('agentguard.user_id', %s, true)", (str(first),))
+        assert probe.execute("SELECT id FROM workspaces").fetchall() == [(first,)]
+        assert probe.execute("SELECT id FROM profiles").fetchall() == [(first,)]
+        assert probe.execute("SELECT * FROM workspace_members").fetchall() == []
+        probe.execute("SELECT set_config('agentguard.user_id', %s, true)", (str(second),))
+        assert len(probe.execute("SELECT id FROM workspaces").fetchall()) == 2
+        assert (
+            probe.execute("UPDATE workspaces SET name='Denied' WHERE id=%s", (first,)).rowcount == 0
+        )
+        probe.rollback()
+        print("Workspace isolation passed")
 
     with psycopg.connect(
         host=url.host, port=url.port, dbname=url.database, user=runtime.username, password=password
