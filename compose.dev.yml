@@ -1,0 +1,21 @@
+name: agentguard-dev
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: agentguard_dev
+      POSTGRES_USER: agentguard_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the local .env file}
+    volumes:
+      - agentguard_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "agentguard_admin", "-d", "agentguard_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  agentguard_pgdata:
