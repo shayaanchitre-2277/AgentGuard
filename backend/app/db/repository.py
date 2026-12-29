@@ -1,6 +1,7 @@
 import json
 import logging
 from pathlib import Path
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
@@ -19,6 +20,7 @@ _DEFAULT_REPLAY_DIRS = (
 
 def create_run_record(
     *,
+    workspace_id: UUID | None = None,
     run_id: str,
     scenario_id: str,
     guard_mode: str,
@@ -32,6 +34,7 @@ def create_run_record(
 ) -> RunResult:
     with get_session() as session:
         record = RunRecord(
+            workspace_id=workspace_id,
             run_id=run_id,
             scenario_id=scenario_id,
             guard_mode=guard_mode,
@@ -152,10 +155,11 @@ def save_run(result: RunResult) -> RunResult:
     return result
 
 
-def list_runs(limit: int = 50) -> list[RunResult]:
+def list_runs(limit: int = 50, workspace_id: UUID | None = None) -> list[RunResult]:
     with get_session() as session:
         stmt = (
             select(RunRecord)
+            .where(RunRecord.workspace_id == workspace_id)
             .options(selectinload(RunRecord.events))
             .order_by(RunRecord.created_at.desc())
             .limit(limit)
@@ -164,21 +168,24 @@ def list_runs(limit: int = 50) -> list[RunResult]:
         return [r.to_schema() for r in records]
 
 
-def get_run(run_id: str) -> RunResult | None:
+def get_run(run_id: str, workspace_id: UUID | None = None) -> RunResult | None:
     with get_session() as session:
         stmt = (
             select(RunRecord)
             .options(selectinload(RunRecord.events))
             .where(RunRecord.run_id == run_id)
+            .where(RunRecord.workspace_id == workspace_id)
         )
         record = session.scalar(stmt)
         return record.to_schema() if record is not None else None
 
 
-def get_run_events(run_id: str) -> list[tuple[int, TraceEvent]]:
+def get_run_events(run_id: str, workspace_id: UUID | None = None) -> list[tuple[int, TraceEvent]]:
     with get_session() as session:
         stmt = (
             select(TraceEventRecord)
+            .join(RunRecord)
+            .where(RunRecord.workspace_id == workspace_id)
             .where(TraceEventRecord.run_id == run_id)
             .order_by(TraceEventRecord.seq.asc())
         )

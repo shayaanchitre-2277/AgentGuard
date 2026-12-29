@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
+from app.api.workspaces import router as workspace_router
 from app.config import get_settings
 from app.db import init_db, seed_replay_cache
 
@@ -112,6 +113,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 app.include_router(router)
+app.include_router(workspace_router)
 
 _STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 _RESERVED_API_PREFIXES = ("api/", "v1/", "healthz", "docs", "openapi.json", "redoc")

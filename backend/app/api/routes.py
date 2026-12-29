@@ -7,11 +7,12 @@ from collections import OrderedDict, defaultdict
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
+from app.api.workspaces import run_scope
 from app.config import get_settings
 from app.db import (
     complete_run_record,
@@ -223,13 +224,14 @@ def get_scenarios() -> list[Scenario]:
 
 
 @router.post("/api/runs", response_model=RunResult, status_code=201)
-def create_run(request: RunRequest) -> RunResult:
+def create_run(request: RunRequest, scope: UUID | None = Depends(run_scope)) -> RunResult:
     scenario = SCENARIO_MAP.get(request.scenario_id)
     if scenario is None:
         raise HTTPException(status_code=404, detail=f"Unknown scenario_id: {request.scenario_id}")
 
     run_id = f"run-{uuid4().hex[:12]}"
     create_run_record(
+        workspace_id=scope,
         run_id=run_id,
         scenario_id=request.scenario_id,
         guard_mode=request.guard_mode,
@@ -263,21 +265,24 @@ def create_run(request: RunRequest) -> RunResult:
 
 
 @router.get("/api/runs", response_model=list[RunResult])
-def get_runs(limit: int = Query(default=50, ge=1, le=200)) -> list[RunResult]:
-    return list_runs(limit=limit)
+def get_runs(limit: int = Query(default=50, ge=1, le=200),
+             scope: UUID | None = Depends(run_scope)) -> list[RunResult]:
+    return list_runs(limit=limit, workspace_id=scope)
 
 
 @router.get("/api/runs/{run_id}", response_model=RunResult)
-def get_run_by_id(run_id: str) -> RunResult:
-    result = get_run(run_id)
+def get_run_by_id(run_id: str, scope: UUID | None = Depends(run_scope)) -> RunResult:
+    result = get_run(run_id, scope)
     if result is None:
         raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
     return result
 
 
 @router.get("/api/runs/{run_id}/events")
-async def stream_run_events(run_id: str) -> StreamingResponse:
-    run = get_run(run_id)
+async def stream_run_events(
+    run_id: str, scope: UUID | None = Depends(run_scope)
+) -> StreamingResponse:
+    run = get_run(run_id, scope)
     if run is None:
         raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
 
@@ -290,7 +295,7 @@ async def stream_run_events(run_id: str) -> StreamingResponse:
                 queue = asyncio.Queue()
                 _RUN_SUBSCRIBERS[run_id].add(queue)
 
-            for seq, event in get_run_events(run_id):
+            for seq, event in get_run_events(run_id, scope):
                 seen_seqs.add(seq)
                 yield f"id: {seq}\ndata: {event.model_dump_json()}\n\n"
                 await asyncio.sleep(0.005)
@@ -306,7 +311,7 @@ async def stream_run_events(run_id: str) -> StreamingResponse:
                     seen_seqs.add(seq)
                     yield f"id: {seq}\ndata: {event.model_dump_json()}\n\n"
 
-            latest = get_run(run_id)
+            latest = get_run(run_id, scope)
             done_payload = {
                 "run_id": run_id,
                 "status": latest.status if latest else run.status,
