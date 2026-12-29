@@ -27,7 +27,12 @@ def configure_db(database_url: str) -> None:
 
 
 def init_db() -> None:
-    """Create database tables if they do not exist."""
+    """Bootstrap legacy SQLite only. PostgreSQL uses Alembic."""
+    if _engine.dialect.name == "postgresql":
+        with _engine.connect() as connection:
+            connection.exec_driver_sql("SELECT run_id FROM runs LIMIT 0")
+            connection.exec_driver_sql("SELECT id FROM trace_events LIMIT 0")
+        return
     Base.metadata.create_all(bind=_engine)
 
 
