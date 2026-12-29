@@ -60,13 +60,16 @@ os.environ.update(
 )
 if "--verify" in sys.argv:
     from fastapi.testclient import TestClient
+
     from app.main import app
 
     with psycopg.connect(
         host=url.host, port=url.port, dbname=url.database, user=runtime.username, password=password
     ) as connection:
         assert connection.execute(
-            "SELECT current_user, has_schema_privilege(current_user, 'public', 'CREATE'), has_table_privilege(current_user, 'alembic_version', 'UPDATE')"
+            "SELECT current_user, "
+            "has_schema_privilege(current_user, 'public', 'CREATE'), "
+            "has_table_privilege(current_user, 'alembic_version', 'UPDATE')"
         ).fetchone() == ("agentguard_app", False, False)
     with TestClient(app) as client:
         scenario = client.get("/api/scenarios").raise_for_status().json()[0]
